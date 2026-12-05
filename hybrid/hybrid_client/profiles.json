@@ -1,0 +1,9 @@
+{
+  "api_version": "1.12",
+  "default": "balanced",
+  "profiles": {
+    "conservative": {"vector_candidates": 100, "bm25_candidates": 100, "text_weight": 0.3},
+    "balanced": {"vector_candidates": 100, "bm25_candidates": 50, "text_weight": 0.3},
+    "latency": {"vector_candidates": 100, "bm25_candidates": 20, "text_weight": 0.3}
+  }
+}

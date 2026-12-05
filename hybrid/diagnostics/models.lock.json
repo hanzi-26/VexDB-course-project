@@ -1,0 +1,112 @@
+{
+  "bge": {
+    "repo": "BAAI/bge-base-en-v1.5",
+    "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "files": {
+      "model.safetensors": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 437955512,
+        "sha256": "c7c1988aae201f80cf91a5dbbd5866409503b89dcaba877ca6dba7dd0a5167d7",
+        "hub_lfs_sha256": "c7c1988aae201f80cf91a5dbbd5866409503b89dcaba877ca6dba7dd0a5167d7"
+      },
+      "config.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 777,
+        "sha256": "bc00af31a4a31b74040d73370aa83b62da34c90b75eb77bfa7db039d90abd591",
+        "hub_lfs_sha256": null
+      },
+      "tokenizer.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+        "hub_lfs_sha256": null
+      },
+      "tokenizer_config.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 366,
+        "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3",
+        "hub_lfs_sha256": null
+      },
+      "special_tokens_map.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 125,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+        "hub_lfs_sha256": null
+      },
+      "vocab.txt": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+        "hub_lfs_sha256": null
+      },
+      "README.md": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "bytes": 94551,
+        "sha256": "fd29e6117a8c2bc83f8eafb73f261d35341702dcd95c9cc0b34f5be75afa8231",
+        "hub_lfs_sha256": null
+      }
+    }
+  },
+  "reranker": {
+    "repo": "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "files": {
+      "model.safetensors": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 90870598,
+        "sha256": "821d1aa69520101d6e0737f78a042ae25b19e5cb9160701909d10434f4aeb0ae",
+        "hub_lfs_sha256": "821d1aa69520101d6e0737f78a042ae25b19e5cb9160701909d10434f4aeb0ae"
+      },
+      "config.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 794,
+        "sha256": "380e02c93f431831be65d99a4e7e5f67c133985bf2e77d9d4eba46847190bacc",
+        "hub_lfs_sha256": null
+      },
+      "tokenizer.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 711396,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+        "hub_lfs_sha256": null
+      },
+      "tokenizer_config.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 1330,
+        "sha256": "a5c2e5a7b1a29a0702cd28c08a399b5ecc110c263009d17f7e3b415f25905fd8",
+        "hub_lfs_sha256": null
+      },
+      "special_tokens_map.json": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 132,
+        "sha256": "3c3507f36dff57bce437223db3b3081d1e2b52ec3e56ee55438193ecb2c94dd6",
+        "hub_lfs_sha256": null
+      },
+      "vocab.txt": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 231508,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+        "hub_lfs_sha256": null
+      },
+      "README.md": {
+        "download_base": "https://hf-mirror.com",
+        "official_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "bytes": 3673,
+        "sha256": "7c0ec39941d0d1d766ccde671f592971d82fe45b7eea550a80d1ea864ebc3baa",
+        "hub_lfs_sha256": null
+      }
+    }
+  }
+}

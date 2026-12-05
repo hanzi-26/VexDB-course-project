@@ -1,0 +1,5 @@
+jieba==0.42.1
+numpy==2.4.6
+onnxruntime==1.32.0
+psycopg[binary]==3.3.5
+tokenizers==0.23.2

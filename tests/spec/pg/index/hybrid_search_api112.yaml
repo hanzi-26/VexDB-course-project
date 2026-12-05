@@ -1,0 +1,23 @@
+name: hybrid_search_api112
+tags: [pg-only, regression]
+description: Local hybrid API budgets, category semantics and empty-keyword fallback.
+engines: [pg]
+steps:
+  - statement: BEGIN;
+  - statement: CREATE EXTENSION IF NOT EXISTS vexdb_lite;
+  - statement: ALTER EXTENSION vexdb_lite UPDATE TO '1.12';
+  - statement: |
+      DROP TABLE IF EXISTS vexdb_hybrid.postings, vexdb_hybrid.docs,
+        vexdb_hybrid.bm25_corpus_stats,vexdb_hybrid.bm25_term_stats CASCADE;
+  - statement: SELECT vexdb_hybrid.init_corpus(3);
+  - statement: |
+      INSERT INTO vexdb_hybrid.docs(doc_id,content,tokens,embedding,category)
+      VALUES(1,'a',ARRAY['database'],'[1,0,0]','a'),
+            (2,'b',ARRAY['search'],'[0,1,0]','b');
+  - query: SELECT doc_id FROM vexdb_hybrid.search('[1,0,0]',ARRAY['database'],top_k=>1);
+    expect: [["1"]]
+  - query: SELECT doc_id,retrieval_path FROM vexdb_hybrid.search('[1,0,0]',ARRAY['database'],category_filter=>'b');
+    expect: [["2", "filtered_exact_point"]]
+  - query: SELECT count(*) FROM vexdb_hybrid.search('[1,0,0]',ARRAY[]::text[],bm25_candidates=>0) WHERE bm25_evaluated;
+    expect: [["0"]]
+  - statement: ROLLBACK;

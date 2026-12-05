@@ -1,0 +1,82 @@
+{
+  "pgvector": {
+    "image": "pgvector/pgvector:0.8.7-pg18-trixie",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa",
+    "repo_digests": [
+      "pgvector/pgvector@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa"
+    ],
+    "size_bytes": 168613171
+  },
+  "paradedb": {
+    "image": "paradedb/paradedb:0.27.1",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3",
+    "repo_digests": [
+      "paradedb/paradedb@sha256:5b4acb9de782433c2c990d2285dcc66db7bf85a1f3b2bc2025ac4660408193e3"
+    ],
+    "size_bytes": 373790512
+  },
+  "qdrant": {
+    "image": "qdrant/qdrant:v1.20.2",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac",
+    "repo_digests": [
+      "qdrant/qdrant@sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac"
+    ],
+    "size_bytes": 72357090
+  },
+  "milvus": {
+    "image": "milvusdb/milvus:v3.0.6",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:6c606011b3d9124487344b80434d98094624ef359e8a33715263fd1206772069",
+    "repo_digests": [
+      "milvusdb/milvus@sha256:6c606011b3d9124487344b80434d98094624ef359e8a33715263fd1206772069"
+    ],
+    "size_bytes": 539467393
+  },
+  "milvus-etcd": {
+    "image": "quay.io/coreos/etcd:v3.5.25",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:52f17f7e56e4f7239f0320dbfcbcc24721163d7d78ae710b466af3254ccf6366",
+    "repo_digests": [
+      "quay.io/coreos/etcd@sha256:52f17f7e56e4f7239f0320dbfcbcc24721163d7d78ae710b466af3254ccf6366"
+    ],
+    "size_bytes": 22419301
+  },
+  "milvus-minio": {
+    "image": "milvusdb/minio:RELEASE.2024-12-18T13-15-44Z",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:1dce27c494a16bae114774f1cec295493f3613142713130c2d22dd5696be6ad3",
+    "repo_digests": [
+      "milvusdb/minio@sha256:1dce27c494a16bae114774f1cec295493f3613142713130c2d22dd5696be6ad3"
+    ],
+    "size_bytes": 58167471
+  },
+  "weaviate": {
+    "image": "cr.weaviate.io/semitechnologies/weaviate:1.41.0",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:5a9445b1ff5c9ad33866cab623cf5b3301b23db828864d3922048174a5a0521d",
+    "repo_digests": [
+      "cr.weaviate.io/semitechnologies/weaviate@sha256:5a9445b1ff5c9ad33866cab623cf5b3301b23db828864d3922048174a5a0521d"
+    ],
+    "size_bytes": 90181469
+  },
+  "elasticsearch": {
+    "image": "docker.elastic.co/elasticsearch/elasticsearch:9.5.7",
+    "state": "downloaded",
+    "platform": "linux/arm64",
+    "image_id": "sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91",
+    "repo_digests": [
+      "docker.elastic.co/elasticsearch/elasticsearch@sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91"
+    ],
+    "size_bytes": 616336944
+  }
+}

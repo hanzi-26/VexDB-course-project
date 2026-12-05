@@ -429,3 +429,15 @@ vexdb_duckdb/test/benchmark/data/*.ibin
 
 # Local tool artifacts
 .gstack/
+
+# Hybrid development data and credentials
+*.env
+.venv/
+/hybrid/**/results/
+/hybrid/**/models/
+/hybrid/**/sources/
+/hybrid/**/.cache/
+/hybrid/**/*.pid
+/hybrid/**/*.lock
+/hybrid/baselines/tools/trec_eval
+!/hybrid/.env.example

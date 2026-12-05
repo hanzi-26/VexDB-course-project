@@ -1,0 +1,99 @@
+name: vexdb-competitor-bench
+x-common: &common
+  cpus: 4
+  mem_limit: 6g
+  shm_size: 1g
+services:
+  vexdb:
+    <<: *common
+    image: vexdb-lite-course:hybrid
+    container_name: vexbench-vexdb
+    environment: {POSTGRES_PASSWORD: benchmark_local_only}
+    ports: ['127.0.0.1:15543:5432']
+    volumes: [vexdb:/var/lib/postgresql]
+    command: [postgres, -c, shared_preload_libraries=vexdb_lite, -c, shared_buffers=512MB]
+  pgtext:
+    <<: *common
+    image: vexdb-bench/pgvector-pgtext:0.8.7-1.6.0
+    container_name: vexbench-pgtext
+    environment: {POSTGRES_PASSWORD: benchmark_local_only}
+    ports: ['127.0.0.1:15541:5432']
+    volumes: [pgtext:/var/lib/postgresql]
+    command: [postgres, -c, shared_preload_libraries=pg_textsearch, -c, shared_buffers=512MB]
+  paradedb:
+    <<: *common
+    image: paradedb/paradedb:0.27.1
+    container_name: vexbench-paradedb
+    environment: {POSTGRES_PASSWORD: benchmark_local_only}
+    ports: ['127.0.0.1:15542:5432']
+    volumes: [paradedb:/var/lib/postgresql]
+    command: [postgres, -c, "shared_preload_libraries=pg_search,pg_cron", -c, shared_buffers=512MB]
+  qdrant:
+    <<: *common
+    image: qdrant/qdrant:v1.20.2
+    container_name: vexbench-qdrant
+    ports: ['127.0.0.1:16333:6333']
+    volumes: [qdrant:/qdrant/storage]
+    environment: {QDRANT__TELEMETRY_DISABLED: 'true', QDRANT__STORAGE__PERFORMANCE__MAX_SEARCH_THREADS: '4'}
+  weaviate:
+    <<: *common
+    image: cr.weaviate.io/semitechnologies/weaviate:1.41.0
+    container_name: vexbench-weaviate
+    ports: ['127.0.0.1:18080:8080']
+    volumes: [weaviate:/var/lib/weaviate]
+    environment:
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      ENABLE_MODULES: ''
+      CLUSTER_HOSTNAME: bench
+      DISABLE_TELEMETRY: 'true'
+      GOMEMLIMIT: 5GiB
+  elasticsearch:
+    <<: *common
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
+    container_name: vexbench-elasticsearch
+    ports: ['127.0.0.1:19200:9200']
+    volumes: [elasticsearch:/usr/share/elasticsearch/data]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      xpack.ml.enabled: 'false'
+      ES_JAVA_OPTS: -Xms2g -Xmx2g -XX:ActiveProcessorCount=4
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.25
+    container_name: vexbench-etcd
+    cpus: 0.5
+    mem_limit: 512m
+    command: [etcd, --advertise-client-urls=http://etcd:2379, --listen-client-urls=http://0.0.0.0:2379, --data-dir=/etcd]
+    volumes: [etcd:/etcd]
+  minio:
+    image: milvusdb/minio:RELEASE.2024-12-18T13-15-44Z
+    container_name: vexbench-minio
+    cpus: 0.5
+    mem_limit: 512m
+    environment: {MINIO_ROOT_USER: minioadmin, MINIO_ROOT_PASSWORD: minioadmin}
+    command: [minio, server, /data]
+    volumes: [minio:/data]
+  milvus:
+    image: milvusdb/milvus:v3.0.6
+    container_name: vexbench-milvus
+    user: '0:0'
+    cpus: 3
+    mem_limit: 5g
+    security_opt: [seccomp:unconfined]
+    command: [milvus, run, standalone]
+    environment: {ETCD_ENDPOINTS: 'etcd:2379', MINIO_ADDRESS: 'minio:9000', MINIO_REGION: us-east-1}
+    ports: ['127.0.0.1:19530:19530', '127.0.0.1:19091:9091']
+    volumes: [milvus:/var/lib/milvus]
+    depends_on: [etcd, minio]
+volumes:
+  vexdb:
+  pgtext:
+  paradedb:
+  qdrant:
+  weaviate:
+  elasticsearch:
+  etcd:
+  minio:
+  milvus:

@@ -1028,7 +1028,7 @@ cmd_package() {
                 pkg_tar "$RELEASE_DIR/vexdb-lite-${pgver}-linux-${arch}.tar.gz" "$pgdir" \
                     vexdb_lite.so vexdb_lite.control vexdb_lite--1.0.sql \
                     vexdb_lite--1.1.sql vexdb_lite--1.2.sql \
-                    vexdb_lite--1.0--1.1.sql vexdb_lite--1.1--1.2.sql
+                    vexdb_lite--1.0--1.1.sql vexdb_lite--1.1--1.2.sql vexdb_lite--1.2--1.3.sql vexdb_lite--1.3--1.4.sql vexdb_lite--1.4--1.5.sql vexdb_lite--1.5--1.6.sql vexdb_lite--1.6--1.7.sql vexdb_lite--1.7--1.8.sql vexdb_lite--1.8--1.9.sql vexdb_lite--1.9--1.10.sql vexdb_lite--1.10--1.11.sql
             fi
             if [[ -f "$pgdir/vexdb_lite.so.debug" ]]; then
                 pkg_tar "$RELEASE_DIR/vexdb-lite-${pgver}-debugsymbols-linux-${arch}.tar.gz" "$pgdir" \

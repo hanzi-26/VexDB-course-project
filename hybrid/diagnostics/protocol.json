@@ -1,0 +1,20 @@
+{
+  "version": "retrieval-diagnostics-v1",
+  "datasets": ["nfcorpus", "arguana", "fiqa", "scidocs", "trec-covid", "quora"],
+  "documents": "Same deterministic BEIR samples as competitor benchmark: cap20000, retain positives, seed20261121",
+  "queries": "Same maximum300 test queries; fixed in all arms; no parameter tuning on test labels",
+  "arms": ["minilm128", "minilm256", "minilm512", "minilm_chunk128", "bge128", "bge512"],
+  "control": "Same MiniLM weights, mean pooling, normalization, precision, batch16 for unchunked document arms; all query inputs capped128. Baseline128 is recomputed, with cosine parity vs previous cached vectors recorded.",
+  "bge": "BAAI/bge-base-en-v1.5,768D,CLS pooling,L2 normalization; official retrieval query instruction; document128/512 isolates length within new model",
+  "chunking": "MiniLM; tokenize title-newline-body, window126 content tokens plus special tokens, overlap32; max cosine over chunks per original document; no duplicate document ids",
+  "candidate_depths": [50,100],
+  "bm25": "Exact BM25 k1=1.2,b=.75; existing shared NFKC/alphanumeric/Snowball tokens; query terms deduplicated",
+  "retrieval": "Exact float32 cosine over all documents/chunks, no ANN; diagnostic timings are not database P95",
+  "fusion": "Equal-weight RRF,k60; both50+50 and100+100; store each branch top100, RRF100 top100, full union sets and oracle metrics",
+  "reranking": "Pinned cross-encoder/ms-marco-MiniLM-L6-v2, max512 joint tokens, no training; same frozen RRF100 top100 candidate list before/after. Shared query-doc scores reused without changing candidate membership.",
+  "metrics": ["nDCG@10 linear gain", "Recall@10", "Recall@50", "Recall@100", "union recall", "oracle nDCG@10", "paired query bootstrap95%CI", "query encoding P95", "rerank P95", "vector cache size", "model weights size"],
+  "unit": "Unique query is the statistical unit; no repeated-request pseudoreplication",
+  "inference": "MPS fp16 weights/fp32 pooling if available; CPU fp32 fallback; local offline models; no model inside database/plugin",
+  "reporting": "Report all prespecified arms, including regressions. Oracle uses qrels only for diagnosis, never retrieval or reranker input. Recall@100 of the fixed100 candidate set must remain unchanged after reranking.",
+  "scheduling": "Heavy inference waits for current cross-engine benchmark; previously failed baseline groups retried after shm_size fix. Pause known older BEIR suite while diagnosing and always resume on normal exit/SIGTERM. No concurrent benchmark timing."
+}

@@ -1,0 +1,22 @@
+{
+  "method": "cc_linear",
+  "text_weight": 0.3,
+  "vector_weight": 0.7,
+  "candidate_depth_per_branch": 100,
+  "normalization": "Dense min/max over actual candidate window; BM25 normalized by scored-candidate maximum. No lexical hit falls back to vector ordering.",
+  "cross_scoring": "BM25 is computed only for the configured prefix of vector candidates; unscored candidates get zero lexical contribution.",
+  "selected_by": "Fusion weight retained from previous experiments; balanced depth50 is an explicit engineering profile, not a universal optimum.",
+  "stage": "local1.12 functional and recovery validation passed; API load regression running",
+  "bounded_prototype": {
+    "method": "window_cc",
+    "candidate_source": "dense top100 only",
+    "text_weight": 0.3
+  },
+  "query_encoder": "embedding-profile.json",
+  "api": "vexdb_hybrid.search",
+  "local_version": "1.12",
+  "profile_source": "hybrid_client/profiles.json",
+  "default_profile": "balanced",
+  "candidate_source": "dense ANN window or category-exact eligible window; no independent lexical expansion",
+  "bm25_candidates": 50
+}

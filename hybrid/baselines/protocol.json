@@ -1,0 +1,69 @@
+{
+  "protocol": "beir-shared-rrf-v1",
+  "datasets": [
+    "nfcorpus",
+    "arguana",
+    "fiqa",
+    "scidocs",
+    "trec-covid",
+    "quora"
+  ],
+  "doc_cap": 20000,
+  "query_cap": 300,
+  "sampling_seed": 20261121,
+  "scope": "Local sampled BEIR; NFCorpus and ArguAna full corpora, others capped except retained judged positives. Not official full-corpus BEIR leaderboard.",
+  "embedding": "Reuse identical cached normalized 384D all-MiniLM-L6-v2 vectors, frozen revision1110a243fdf4706b3f48f1d95db1a4f5529b4d41, maximum128 model tokens",
+  "lexical": "NFKC, casefold, [a-z0-9]+, English Snowball; native whitespace/simple analyzers without stopword removal; query terms deduplicated",
+  "bm25": {
+    "k1": 1.2,
+    "b": 0.75
+  },
+  "dense": {
+    "metric": "cosine",
+    "hnsw_m": 16,
+    "ef_construction": 128,
+    "ef_search": 100
+  },
+  "candidate_depth_per_branch": 50,
+  "self_document": "Fetch51, discard query-id document, retain50",
+  "fusion": {
+    "method": "client-side RRF",
+    "k": 60,
+    "text_weight": 0.5,
+    "vector_weight": 0.5,
+    "tie_break": "original document id lexical order"
+  },
+  "evaluation": {
+    "top_k": 10,
+    "ndcg": "linear gain, trec_eval ndcg_cut.10",
+    "recall": "positive qrels only",
+    "warmup_queries": 20,
+    "repeats": 3,
+    "concurrency": 1
+  },
+  "timing": "Sum of two sequential per-branch client wall times including serialization, network and result ID conversion, plus common client RRF; excludes model encoding, corpus loading and quality calculation. Branch order alternates.",
+  "resources": "One engine measured at a time; 4 CPU,6GiB cap per standalone stack; Milvus split3CPU5GiB + etcd0.5CPU512MiB + MinIO0.5CPU512MiB. Existing BEIR runner must finish before formal latency runs.",
+  "sizes": [
+    "Docker CLI displayed image size (shared layers may be counted multiple times)",
+    "native relation/index bytes where available",
+    "dedicated data volume apparent bytes including WAL/logs",
+    "docker stats runtime memory samples"
+  ],
+  "systems": [
+    "pgvector+pg_textsearch",
+    "ParadeDB",
+    "Qdrant",
+    "Milvus",
+    "Weaviate",
+    "Elasticsearch",
+    "VexDB1.11"
+  ],
+  "extra_vexdb_method": {
+    "name": "bounded111",
+    "rrf_k": 30,
+    "vector_candidates": 50,
+    "posting_budget": 128,
+    "text_weight": 0.5,
+    "comparison": "Separate algorithm; common hybrid_rrf remains the cross-engine baseline"
+  }
+}

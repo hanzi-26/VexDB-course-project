@@ -1,0 +1,14 @@
+[
+  {"id":"ora-00942","type":"error","body":"ORA-00942 表或视图不存在。检查对象所在 schema、权限授权与同义词，确认当前用户可见。","queries":["ORA-00942 怎么处理？","oracle报ORA-00942，怎么检查表是否可见？"]},
+  {"id":"ora-00904","type":"error","body":"ORA-00904 标识符无效。检查 SQL 的列名、别名作用域和带引号标识符的大小写。","queries":["ORA-00904是什么错误？","oracle ORA-00904 和列名有关吗？"]},
+  {"id":"sqlstate-42p01","type":"error","body":"SQLSTATE 42P01 表示 PostgreSQL 找不到关系。检查表名、模式限定和 search_path。","queries":["SQLSTATE 42P01 是什么？","如何排查 SQLSTATE 42P01 的 search_path？"]},
+  {"id":"sqlstate-42703","type":"error","body":"SQLSTATE 42703 表示 PostgreSQL 找不到列。检查列名拼写、别名和列的可见范围。","queries":["SQLSTATE 42703 如何修复？","遇到 SQLSTATE 42703 应该检查什么？"]},
+  {"id":"rtx4070ti","type":"model","body":"RTX 4070 Ti 是一款显卡。原版配置 12 GB 显存。选择电源前应核对板卡规格和供电连接器。","queries":["RTX 4070 Ti 显存多大？","想装 RTX 4070 Ti，应该留意什么供电规格？"]},
+  {"id":"rtx4070tisuper","type":"model","body":"RTX 4070 Ti Super 配置 16 GB 显存，显存容量高于同代原版 Ti。装机时仍需核对供电和机箱空间。","queries":["RTX 4070 Ti Super 显存是多少？","RTX 4070 Ti Super 装机前看哪些参数？"]},
+  {"id":"iphone15pro","type":"model","body":"iPhone 15 Pro 配备 USB-C 接口。支持 USB 3 数据传输需要使用符合规格的数据线。","queries":["iPhone 15 Pro 用什么接口？","iPhone 15 Pro 数据线选什么？"]},
+  {"id":"iphone15promax","type":"model","body":"iPhone 15 Pro Max 配备 USB-C 接口。这个大屏型号的显示屏标称 6.7 英寸。","queries":["iPhone 15 Pro Max 的屏幕多大？","iPhone 15 Pro Max 是什么接口？"]},
+  {"id":"python3119","type":"version","body":"Python 3.11.9 是 Python 3.11 分支的维护更新。项目固定这个解释器版本时应重新建立虚拟环境。","queries":["Python 3.11.9 怎么创建虚拟环境？","环境锁定 v3.11.9，文档中的 Python 维护版本是哪一个？"]},
+  {"id":"python3129","type":"version","body":"Python 3.12.9 属于 Python 3.12 维护分支。升级解释器时检查第三方依赖的 wheel 是否支持目标解释器。","queries":["Python 3.12.9 升级前要检查什么？","项目固定 v3.12.9，这个版本属于哪个 Python 分支？"]},
+  {"id":"postgres187","type":"version","body":"PostgreSQL 18.7 属于 PostgreSQL 18 分支。安装扩展时选择与服务端主版本和 CPU 架构匹配的安装包。","queries":["PostgreSQL 18.7 如何选扩展安装包？","数据库 版本 18.7 属于哪个 PostgreSQL 主版本？"]},
+  {"id":"postgres176","type":"version","body":"PostgreSQL 17.6 属于 PostgreSQL 17 分支。更换服务端二进制后应检查其主版本与现有扩展的 ABI。","queries":["PostgreSQL 17.6 更新后怎么检查扩展 ABI？","数据库 版本 17.6 属于哪个 PostgreSQL 主版本？"]}
+]

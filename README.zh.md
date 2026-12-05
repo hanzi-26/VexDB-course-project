@@ -1,3 +1,5 @@
+> 本仓库基于 [VexDB-THU/VexDB-Lite](https://github.com/VexDB-THU/VexDB-Lite)，保留上游核心目录与历史，增加 PostgreSQL 混合检索扩展。项目新增模块、安装和验证入口见 **[hybrid/README.md](hybrid/README.md)**。本地扩展版本 1.12 并非上游官方发行版本。
+
 # VexDB
 
 **[English](README.md)** | **中文**

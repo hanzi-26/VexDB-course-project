@@ -1,0 +1,8 @@
+{
+  "measured_at": "2026-11-25",
+  "units": "bytes",
+  "note": "Actual shipped .so file sizes; debug symbols/stripping and bundled dependencies differ. Not normalized source complexity or full runtime footprint.",
+  "vexdb": {"image":"vexdb-lite-course:hybrid","vexdb_lite.so":4536936},
+  "pgtext": {"image":"vexdb-bench/pgvector-pgtext:0.8.7-1.6.0","vector.so":1238160,"pg_textsearch.so":2900208},
+  "paradedb": {"image":"paradedb/paradedb:0.27.1","vector.so":198584,"pg_search.so":288746544}
+}

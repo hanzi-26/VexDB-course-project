@@ -1,0 +1,8 @@
+FROM pgvector/pgvector:0.8.7-pg18-trixie AS builder
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential postgresql-server-dev-18
+COPY src/pg_textsearch-1.6.0 /build
+WORKDIR /build
+RUN make -j4 PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config && make install DESTDIR=/stage PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config
+FROM pgvector/pgvector:0.8.7-pg18-trixie
+COPY --from=builder /stage/ /
