@@ -85,3 +85,16 @@ bash hybrid/tests/run.sh vexdb-hybrid-pg18
 ## 来源与许可
 
 上游基线提交：`9d11ac28513d251a325e70acd88ad7a018487383`。上游许可见 `../LICENSE`；第三方工具保留各自许可。竞品 Dockerfile 的 `src/pg_textsearch-1.6.0` 需要自行准备对应版本源码（不随本仓库发布）。`baselines/tools/trec_eval` 需按该目录说明自行编译。目录整理不更改原生算法、SQL 评分公式或默认检索参数。
+
+## 原始混合的等价执行优化
+
+`hybrid_client/original_exact.py` 保持原1.12 balanced的候选、BM25、归一化与同分规则，提供point、forward、doc_batch和term_batch四种物理访问路径。`search_original_profile` 使用冻结的无标签计时校准策略选择访问计划；原 `search` 接口和默认配置保持不变。不自动安装索引，实验使用测试库已有的覆盖索引。
+
+```python
+from hybrid_client.original_exact import search_original_profile
+hits = search_original_profile(conn, vector, tokens, policy=policy)
+```
+
+从 `hybrid/` 目录执行 `python diagnostics/original_exact_trial.py --output diagnostics/results/<新目录>`，再运行 `python tests/original_exact_api.py` 和 `python diagnostics/audit_original_exact.py diagnostics/results/<目录>`。实验仅适用于专用测试环境，需要既有语料、查询向量缓存和依赖。脚本校验排名/分数等价，覆盖过滤、RLS和边界参数，并输出P50/P95/P99分析所需的逐请求延迟。
+
+同时保留 `preserved.py`、`preserved_optimized.py` 及相关对照脚本，记录之前候选/融合改造的负例；它们不替代原始混合。完整实验流程见 [PRESERVED-TRIAL.md](diagnostics/PRESERVED-TRIAL.md)。原始实验结果仍按仓库规则留在本地；代码存在不等于已通过上游完整CI或正式发布验收。
