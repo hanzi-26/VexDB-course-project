@@ -98,3 +98,21 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 从 `hybrid/` 目录执行 `python diagnostics/original_exact_trial.py --output diagnostics/results/<新目录>`，再运行 `python tests/original_exact_api.py` 和 `python diagnostics/audit_original_exact.py diagnostics/results/<目录>`。实验仅适用于专用测试环境，需要既有语料、查询向量缓存和依赖。脚本校验排名/分数等价，覆盖过滤、RLS和边界参数，并输出P50/P95/P99分析所需的逐请求延迟。
 
 同时保留 `preserved.py`、`preserved_optimized.py` 及相关对照脚本，记录之前候选/融合改造的负例；它们不替代原始混合。完整实验流程见 [PRESERVED-TRIAL.md](diagnostics/PRESERVED-TRIAL.md)。原始实验结果仍按仓库规则留在本地；代码存在不等于已通过上游完整CI或正式发布验收。
+
+## 并发准入与安全回退
+
+`hybrid_client/guarded.py` 在原始排序保持的基础上提供可选门控：分别在单连接/16并发校准中检查吞吐、P95、P99，冻结后仅在合格配置启用物理访问优化。未知版本、参数契约不匹配、分类过滤、未校准查询分桶回到原始API；原接口回退提前执行，避免重复参数拷贝。数据库错误不隐藏。
+
+`diagnostics/guarded_trial.py` 对原始、固定优化、门控三条路径做同轮消融；`diagnostics/audit_guarded.py` 核对质量与尾延迟并保留未通过结果；`tests/test_guarded.py` 无需数据库即可核对回退和错误透传。试验需先准备既有专用语料、向量缓存及上一阶段冻结文件。校准通过不等于生产延迟保证，部署前须重新验证硬件、数据与负载。
+
+## 0.2.0rc1 服务端等价路径
+
+候选包说明见 [RELEASE.md](RELEASE.md)。新增 `server_exact.py` 和显式安装的四个invoker/STABLE函数，在服务端复用原始参数校验与评分契约，减少客户端重复解析和传输层包装开销；原search接口与默认配置不变。
+
+候选包已在PG18/Linux ARM64与CPython3.14验证。Python>=3.10仅完成源语法检查，运行矩阵仍待完成。性能优化仅按实际通过的工作负载/并发启用，P99退化场景保留原接口。模型、数据库、凭据及本地发行证据不入仓库。
+
+`tests/package_release.py` 离线构建并验证干净环境升级、回滚和安装后接口，需要本地dist/中的上一版0.1.0 wheel；`tests/server_exact_soak.py` 创建并清理随机命名测试库，执行120秒并发一致性验证。它是功能压力检查，不是生产长稳容量测试。
+
+正式版验证工具包括 `diagnostics/release_longrun.py`（独立重建真实语料、开放到达率、排队/拒绝统计和有界写入）、`diagnostics/scifact_release.py`（未用于此前调参的公开集，固定doc_batch不重新调参）、`tests/python_matrix.py`（安装wheel后跨Python版本、目标PG服务实测）。需自行准备公开语料及已有缓存向量；结果不随代码发布。CI中的Hybrid client wheel工作流独立执行客户端测试与安装包导入，不能替代PG18/ARM64本地集成证据。
+
+原生向量fork继承的模板复制限制见RELEASE.md；验证重建隔离语料库，不对源库执行清零、修复或覆盖。

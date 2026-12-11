@@ -1,0 +1,35 @@
+name: Hybrid client wheel
+on:
+  pull_request:
+    paths: ['hybrid/**', '.github/workflows/hybrid-client.yml']
+  push:
+    branches: [main]
+    paths: ['hybrid/**', '.github/workflows/hybrid-client.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install declared dependencies and build tools
+        run: python -m pip install build setuptools wheel ./hybrid
+      - name: Input, routing and accounting contracts
+        run: |
+          python hybrid/tests/test_guarded.py
+          python hybrid/tests/dense_bound_math.py
+          python hybrid/tests/test_load_accounting.py
+      - name: Build and inspect installed wheel
+        working-directory: hybrid
+        run: |
+          python -m build --wheel --no-isolation
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -I -c "import sys, hybrid_client, hybrid_client.server_exact; assert 'torch' not in sys.modules; assert 'numpy' not in sys.modules; print(hybrid_client.__file__)"
