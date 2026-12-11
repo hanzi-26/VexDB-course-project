@@ -116,3 +116,5 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 正式版验证工具包括 `diagnostics/release_longrun.py`（独立重建真实语料、开放到达率、排队/拒绝统计和有界写入）、`diagnostics/scifact_release.py`（未用于此前调参的公开集，固定doc_batch不重新调参）、`tests/python_matrix.py`（安装wheel后跨Python版本、目标PG服务实测）。需自行准备公开语料及已有缓存向量；结果不随代码发布。CI中的Hybrid client wheel工作流独立执行客户端测试与安装包导入，不能替代PG18/ARM64本地集成证据。
 
 原生向量fork继承的模板复制限制见RELEASE.md；验证重建隔离语料库，不对源库执行清零、修复或覆盖。
+
+补充验证须同时报告质量与性能：SciFact固定doc_batch即使排名等价也可能显著慢于原接口，不能作为通用默认策略。目标矩阵镜像下载、远端CI状态读取失败均应标为未完成，而非兼容性通过。`diagnostics/finalize_release_validation.py` 汇总持续负载、额外公开集和矩阵的实际状态，不自动批准稳定版。

@@ -31,7 +31,7 @@ def main():
  created=False;cfg=settings();db='release_scifact_'+uuid.uuid4().hex[:10]
  try:
   docs,queries,labels,meta=load_dataset('scifact',0,0);state['dataset']=meta
-  encoder=BGEEncoder();state['encoder_device']=encoder.device
+  encoder=BGEEncoder();state['encoder_device']=encoder.device;state['encoder_profile']=encoder.profile
   vectors=np.asarray(encoder.encode_documents([text_for_doc(d) for d in docs]),dtype=np.float32);qvec=np.asarray(encoder.encode_queries([q[1] for q in queries]),dtype=np.float32)
   np.save(out/'document-vectors.npy',vectors);np.save(out/'query-vectors.npy',qvec)
   prepared=[(q[0],sorted(set(tokenize(q[1]))),json.dumps(v.tolist())) for q,v in zip(queries,qvec)];ids=[d['docid'] for d in docs];excluded={d:i+1 for i,d in enumerate(ids)}
