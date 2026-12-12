@@ -120,3 +120,5 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 补充验证须同时报告质量与性能：SciFact固定doc_batch即使排名等价也可能显著慢于原接口，不能作为通用默认策略。目标矩阵镜像下载、远端CI状态读取失败均应标为未完成，而非兼容性通过。`diagnostics/finalize_release_validation.py` 汇总持续负载、额外公开集和矩阵的实际状态，不自动批准稳定版。
 
 访问成本泛化与索引布局控制的新汇总见 [2026-12-11 实验结论](diagnostics/EXPERIMENT-20261211.md)，复现实验入口见 [实验协议](diagnostics/ACCESS-COST-PROTOCOL.md)。一致协议重跑中，自适应路由仅通过4/14个性能场景；索引对照确认覆盖布局可消除批量读取回表，但需要额外空间，部分并发P50和轮间稳定性仍未改善。保留原始接口及默认配置，不据此批准通用路由或稳定版。汇总报告包含全部负例及单独标明的历史原生VexDB/embedding/BM25基线；逐请求数据、缓存向量、数据库和凭据仍只留本地。
+
+[2026-12-12补充验证](diagnostics/RELEASE-PROGRESS-20261212.md)补充了Python3.11安装后PG18集成和八分钟有界写入对照，修正默认版本升级spec的过期预期，并新增PG18/Linux ARM64的Python3.10–3.14实际数据库集成CI。远端工作流须以实际运行结果为准。持续写入下覆盖索引批量路径的P95收益未达到门槛，默认仍保留原始接口。

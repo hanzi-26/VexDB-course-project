@@ -33,3 +33,68 @@ jobs:
           python -m build --wheel --no-isolation
           python -m pip install --force-reinstall --no-deps dist/*.whl
           python -I -c "import sys, hybrid_client, hybrid_client.server_exact; assert 'torch' not in sys.modules; assert 'numpy' not in sys.modules; print(hybrid_client.__file__)"
+
+  pg18-arm64-integration:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      PG_MAJOR: '18'
+      PGHOST: 127.0.0.1
+      PGPORT: '5418'
+      PGUSER: postgres
+      POSTGRES_PASSWORD: ''
+      VEXDB_MATRIX_WHEELS: /tmp/vexdb-matrix-wheels
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Build PG18 ARM64 test server
+        run: |
+          bash tests/spec/_lib/docker/run_pg.sh build
+          bash tests/spec/_lib/docker/run_pg.sh up
+          python -m pip wheel --no-deps --wheel-dir "$VEXDB_MATRIX_WHEELS" ./hybrid
+      - name: Installed wheel against PG18 with Python 3.10
+        run: bash hybrid/tests/run_matrix_runtime.sh 3.10
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.11'
+      - name: Installed wheel against PG18 with Python 3.11
+        if: ${{ !cancelled() }}
+        run: bash hybrid/tests/run_matrix_runtime.sh 3.11
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.12'
+      - name: Installed wheel against PG18 with Python 3.12
+        if: ${{ !cancelled() }}
+        run: bash hybrid/tests/run_matrix_runtime.sh 3.12
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.13'
+      - name: Installed wheel against PG18 with Python 3.13
+        if: ${{ !cancelled() }}
+        run: bash hybrid/tests/run_matrix_runtime.sh 3.13
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() }}
+        with:
+          python-version: '3.14'
+      - name: Installed wheel against PG18 with Python 3.14
+        if: ${{ !cancelled() }}
+        run: bash hybrid/tests/run_matrix_runtime.sh 3.14
+      - name: Collect PG18 integration evidence
+        if: always()
+        run: |
+          mkdir -p build/hybrid-matrix
+          docker logs vexdb_pg18-test > build/hybrid-matrix/postgres.log 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-pg18-arm64-python-matrix
+          path: build/hybrid-matrix/
+          if-no-files-found: error
+      - name: Stop PG18 test server
+        if: always()
+        run: bash tests/spec/_lib/docker/run_pg.sh down

@@ -1,7 +1,7 @@
 name: extension_upgrade_path
 tags: [pg-only, install, upgrade, rabitq]
 description: |
-  PostgreSQL packages must expose 1.11 as the default version and retain a
+  PostgreSQL packages must expose 1.12 as the default version and retain a
   discoverable 1.0 -> 1.1 update path for the expanded vexdb_index_info schema.
 engines: [pg]
 steps:
@@ -9,59 +9,64 @@ steps:
       SELECT default_version, installed_version
       FROM pg_available_extensions
       WHERE name = 'vexdb_lite';
-    expect: [[1.11, 1.11]]
+    expect: [["1.12", "1.12"]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.0' AND target = '1.1';
-    expect: [[1.0, 1.1, 1.0--1.1]]
+    expect: [["1.0", "1.1", 1.0--1.1]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.0' AND target = '1.2';
-    expect: [[1.0, 1.2, 1.0--1.1--1.2]]
+    expect: [["1.0", "1.2", 1.0--1.1--1.2]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.2' AND target = '1.3';
-    expect: [[1.2, 1.3, 1.2--1.3]]
+    expect: [["1.2", "1.3", 1.2--1.3]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.3' AND target = '1.4';
-    expect: [[1.3, 1.4, 1.3--1.4]]
+    expect: [["1.3", "1.4", 1.3--1.4]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.4' AND target = '1.5';
-    expect: [[1.4, 1.5, 1.4--1.5]]
+    expect: [["1.4", "1.5", 1.4--1.5]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.5' AND target = '1.6';
-    expect: [[1.5, 1.6, 1.5--1.6]]
+    expect: [["1.5", "1.6", 1.5--1.6]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.6' AND target = '1.7';
-    expect: [[1.6, 1.7, 1.6--1.7]]
+    expect: [["1.6", "1.7", 1.6--1.7]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.7' AND target = '1.8';
-    expect: [[1.7, 1.8, 1.7--1.8]]
+    expect: [["1.7", "1.8", 1.7--1.8]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.8' AND target = '1.9';
-    expect: [[1.8, 1.9, 1.8--1.9]]
+    expect: [["1.8", "1.9", 1.8--1.9]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.9' AND target = '1.10';
-    expect: [[1.9, 1.10, 1.9--1.10]]
+    expect: [["1.9", "1.10", 1.9--1.10]]
   - query: |
       SELECT source, target, path
       FROM pg_extension_update_paths('vexdb_lite')
       WHERE source = '1.10' AND target = '1.11';
-    expect: [[1.10, 1.11, 1.10--1.11]]
+    expect: [["1.10", "1.11", 1.10--1.11]]
+  - query: |
+      SELECT source, target, path
+      FROM pg_extension_update_paths('vexdb_lite')
+      WHERE source = '1.11' AND target = '1.12';
+    expect: [["1.11", "1.12", 1.11--1.12]]

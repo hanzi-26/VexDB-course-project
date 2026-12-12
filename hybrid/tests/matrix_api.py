@@ -4,10 +4,10 @@ import psycopg
 from psycopg import sql
 from hybrid_client import search,SearchOptions
 from hybrid_client.server_exact import install_server_exact,uninstall_server_exact,search_server_exact,PLANS
-cfg=dict(host='127.0.0.1',port=5432,user='postgres',password=os.environ['POSTGRES_PASSWORD'])
+cfg=dict(host=os.environ.get('PGHOST','127.0.0.1'),port=int(os.environ.get('PGPORT','5432')),user=os.environ.get('PGUSER','postgres'),password=os.environ['POSTGRES_PASSWORD'])
 db='release_matrix_'+uuid.uuid4().hex[:10];created=False;cases=0
 try:
- with psycopg.connect(**cfg,dbname='postgres',autocommit=True) as c:c.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(db)));created=True
+ with psycopg.connect(**cfg,dbname='postgres',autocommit=True) as c:c.execute(sql.SQL('CREATE DATABASE {} TEMPLATE template0').format(sql.Identifier(db)));created=True
  with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:
   c.execute("CREATE EXTENSION vexdb_lite VERSION '1.11'");c.execute("ALTER EXTENSION vexdb_lite UPDATE TO '1.12'");c.execute('SELECT vexdb_hybrid.init_corpus(3)')
   for i in range(1,65):c.execute('INSERT INTO vexdb_hybrid.docs(doc_id,content,tokens,embedding,category) VALUES(%s,%s,%s,%s::floatvector,%s)',(i,'test',['common']+['rare']*(i%4),json.dumps([1.,i*.01,.1]),'even' if i%2==0 else 'odd'))
