@@ -20,28 +20,38 @@ from standard_metrics import quality
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--seconds',type=int,default=60);args=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--seconds',type=int,default=60);p.add_argument('--backend',choices=('doc_batch','plan_cache'),default='doc_batch');args=p.parse_args()
  assert args.seconds>=30
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
  lock=(ROOT/'baselines/runner.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
  cfg=settings();db='write_scifact_'+uuid.uuid4().hex[:10];created=False
- state={'status':'running','started':now(),'runs':[],'protocol':'SciFact already observed; same graph/corpus, ABBA index layouts, original/doc_batch method order alternates. 100 Poisson arrivals/s,16 readers,64 in-flight, one throttled token writer across256 documents, one RR paired verifier at up to5/s. Per-phase postings VACUUM only before writes. No docs VACUUM. Not a production SLO or maximum-QPS test.','seconds_per_method':args.seconds,'stable_release_approved':False}
+ state={'status':'running','started':now(),'runs':[],'protocol':'SciFact already observed; same graph/corpus, ABBA index layouts, original/doc_batch method order alternates. 100 Poisson arrivals/s,16 readers,64 in-flight, one throttled token writer across256 documents, one RR paired verifier at up to5/s. Per-phase postings VACUUM only before writes. No docs VACUUM. Not a production SLO or maximum-QPS test.','seconds_per_method':args.seconds,'backend':args.backend,'stable_release_approved':False}
  def save():write_json(out/'summary.json',state)
  save();(out/'experiment-source.py').write_bytes(Path(__file__).read_bytes())
  try:
   with psycopg.connect(**cfg,dbname='postgres',autocommit=True) as c:c.execute(sql.SQL('CREATE DATABASE {} TEMPLATE template0').format(sql.Identifier(db)));created=True
   _,_,ids,qs,labels,_=trial.build_scifact(cfg,db);excluded={d:i+1 for i,d in enumerate(ids)}
-  with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:install_server_exact(c)
+  with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:
+   if args.backend=='doc_batch':install_server_exact(c)
+   else:
+    import plan_cache_trial as cache
+    ddl=c.execute("SELECT pg_get_functiondef('vexdb_hybrid.search"+cache.SIG+"'::regprocedure)").fetchone()[0];assert ddl.count('force_custom_plan')==1
+    ddl=ddl.replace('CREATE OR REPLACE FUNCTION vexdb_hybrid.search(','CREATE FUNCTION vexdb_hybrid.'+cache.NAME+'(',1).replace('force_custom_plan','force_generic_plan',1);c.execute(ddl,prepare=False)
+  def new_hits(c,q):
+   if args.backend=='plan_cache':return cache.cached(c,q,excluded.get(q[0]),trial.SearchOptions())
+   return search_server_exact(c,q[2],q[1],exclude_doc_id=excluded.get(q[0]),access='doc_batch')
   def check_all():
    scores=[]
    with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:
     trial.opt.configure(c)
     for q in qs:
-     a=search(c,q[2],q[1],exclude_doc_id=excluded.get(q[0]));equivalent(a,search_server_exact(c,q[2],q[1],exclude_doc_id=excluded.get(q[0]),access='doc_batch'))
+     a=search(c,q[2],q[1],exclude_doc_id=excluded.get(q[0]));equivalent(a,new_hits(c,q))
      scores.append(quality([ids[h.doc_id-1] for h in a],labels[q[0]]))
    return {'queries':len(qs),'ndcg@10':float(np.mean([x[0] for x in scores])),'recall@10':float(np.mean([x[1] for x in scores]))}
   state['pre_quality']=check_all();save()
-  def execute(c,mode,q,unused):return trial.call(c,q,excluded.get(q[0]),trial.SearchOptions(),mode)
+  def execute(c,mode,q,unused):
+   hits=search(c,q[2],q[1],exclude_doc_id=excluded.get(q[0])) if mode=='original' else new_hits(c,q)
+   return [h.doc_id for h in hits]
   def writer(config,database,unused,stop,errors,stats):
    def verify():
     try:
@@ -51,7 +61,7 @@ def main():
        q=qs[i%len(qs)]
        with c.transaction():
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        equivalent(search(c,q[2],q[1],exclude_doc_id=excluded.get(q[0])),search_server_exact(c,q[2],q[1],exclude_doc_id=excluded.get(q[0]),access='doc_batch'))
+        equivalent(search(c,q[2],q[1],exclude_doc_id=excluded.get(q[0])),new_hits(c,q))
        stats['paired_verifications']+=1;i+=1;stop.wait(.2)
     except Exception as exc:errors.append({'verifier':type(exc).__name__,'error':str(exc)})
    samples=[];stats['paired_verifications']=0;v=Thread(target=verify);v.start()
@@ -68,11 +78,14 @@ def main():
      stats['update_latency_ms']={str(p):float(np.percentile(samples,p)) for p in (50,95,99)} if samples else {}
    except Exception as exc:errors.append({'writer':type(exc).__name__,'error':str(exc)})
    finally:v.join(timeout=15)
-  for phase,layout in enumerate(('plain','covering','covering','plain')):
+  layouts=('plain','plain') if args.backend=='plan_cache' else ('plain','covering','covering','plain')
+  if args.backend=='plan_cache':state['protocol']=f'SciFact ordinary index;2 phases original/cached then cached/original;100 Poisson arrivals/s,16 readers/64 in-flight,256-document bounded token writer and RR paired verifier. Same data/graph;4x{args.seconds} seconds. Not maximum QPS or production SLO.'
+  for phase,layout in enumerate(layouts):
    with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:
     c.execute('DROP INDEX vexdb_hybrid.postings_doc_id_idx');c.execute('CREATE INDEX postings_doc_id_idx ON vexdb_hybrid.postings '+('(doc_id)' if layout=='plain' else '(doc_id,term) INCLUDE(tf)'))
     c.execute('VACUUM (ANALYZE) vexdb_hybrid.postings')
-   for method in (('original','doc_batch') if phase%2==0 else ('doc_batch','original')):
+   new_method='cached' if args.backend=='plan_cache' else 'doc_batch'
+   for method in (('original',new_method) if phase%2==0 else (new_method,'original')):
     dest=out/f'{phase}-{layout}-{method}';r=load.run(cfg,db,ids,qs,method,100,args.seconds,'poisson',dest,with_writer=True,execute_fn=execute,writer_fn=writer)
     assert r['measurement_valid'] and all(r['counts'][k]==0 for k in ('sql_errors','rejected','unsent'))
     with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:

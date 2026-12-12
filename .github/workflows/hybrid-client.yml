@@ -27,6 +27,7 @@ jobs:
           python hybrid/tests/test_guarded.py
           python hybrid/tests/dense_bound_math.py
           python hybrid/tests/test_load_accounting.py
+          python hybrid/tests/frozen_release.py
       - name: Build and inspect installed wheel
         working-directory: hybrid
         run: |
