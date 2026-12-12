@@ -109,7 +109,7 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 
 候选包说明见 [RELEASE.md](RELEASE.md)。新增 `server_exact.py` 和显式安装的四个invoker/STABLE函数，在服务端复用原始参数校验与评分契约，减少客户端重复解析和传输层包装开销；原search接口与默认配置不变。
 
-候选包已在PG18/Linux ARM64与CPython3.14验证。Python>=3.10仅完成源语法检查，运行矩阵仍待完成。性能优化仅按实际通过的工作负载/并发启用，P99退化场景保留原接口。模型、数据库、凭据及本地发行证据不入仓库。
+本地候选包已在PG18/Linux ARM64与CPython3.14验证；提交c839a24的CI现场构建wheel也已在Python3.10–3.14/Linux ARM64实际连接PG18，每版本146项集成检查通过。CI wheel与本地wheel分别记录构建与哈希证据。性能优化仅按实际通过的工作负载/并发启用，P99退化场景保留原接口。模型、数据库、凭据及本地发行证据不入仓库。
 
 `tests/package_release.py` 离线构建并验证干净环境升级、回滚和安装后接口，需要本地dist/中的上一版0.1.0 wheel；`tests/server_exact_soak.py` 创建并清理随机命名测试库，执行120秒并发一致性验证。它是功能压力检查，不是生产长稳容量测试。
 
@@ -122,3 +122,7 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 访问成本泛化与索引布局控制的新汇总见 [2026-12-11 实验结论](diagnostics/EXPERIMENT-20261211.md)，复现实验入口见 [实验协议](diagnostics/ACCESS-COST-PROTOCOL.md)。一致协议重跑中，自适应路由仅通过4/14个性能场景；索引对照确认覆盖布局可消除批量读取回表，但需要额外空间，部分并发P50和轮间稳定性仍未改善。保留原始接口及默认配置，不据此批准通用路由或稳定版。汇总报告包含全部负例及单独标明的历史原生VexDB/embedding/BM25基线；逐请求数据、缓存向量、数据库和凭据仍只留本地。
 
 [2026-12-12补充验证](diagnostics/RELEASE-PROGRESS-20261212.md)补充了Python3.11安装后PG18集成和八分钟有界写入对照，修正默认版本升级spec的过期预期，并新增PG18/Linux ARM64的Python3.10–3.14实际数据库集成CI。远端工作流须以实际运行结果为准。持续写入下覆盖索引批量路径的P95收益未达到门槛，默认仍保留原始接口。
+
+远端整体回归与PG18/ARM64运行矩阵已确认通过，见[CI实测证据](diagnostics/CI-CONFIRMED-20261212.md)。旧失败与未完成记录作为历史保留。
+
+[原始混合计划复用实验](diagnostics/PLAN-CACHE-20261212.md)只改变临时克隆函数的内部计划缓存模式，七域1,074条查询排名/分数一致，43,008次请求中11/14个场景达到联合性能门槛。NFCorpus单连接和Quora单/16并发仍未通过；实验没有加入SDK默认路径，过滤/RLS/边界参数及该模式的持续写入仍待验证。该结果独立于此前覆盖索引优化，不宣称普遍加速。
