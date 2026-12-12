@@ -4,12 +4,13 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
+import hybrid_client
 import hybrid_client.guarded as guard
 
 
 def main():
- manifest=json.loads((ROOT/'FROZEN-0.2.0rc1.json').read_text())
- assert manifest['version']=='0.2.0rc1'
+ manifest=json.loads((ROOT/('FROZEN-'+hybrid_client.__version__+'.json')).read_text())
+ assert manifest['version']==hybrid_client.__version__
  for p,h in manifest['package_payload_sha256'].items():assert hashlib.sha256((ROOT/p).read_bytes()).hexdigest()==h,p
  profile=manifest['deployment_profile'];assert profile['backend']=='original'
  assert manifest['production_plan_cache_allowlist']==[]

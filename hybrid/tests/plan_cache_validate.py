@@ -6,15 +6,30 @@ sys.path[:0]=[str(ROOT),str(ROOT/'benchmarks'),str(ROOT/'diagnostics')]
 import psycopg
 from psycopg import sql
 from hybrid_client import SearchHit
-from server_exact_trial import equivalent
-from sift_concurrency import settings,write_json,now
+from datetime import datetime,timezone
+
+def now():return datetime.now(timezone.utc).isoformat()
+def write_json(p,s):p.write_text(json.dumps(s,indent=2)+'\n')
+def settings():
+ password=__import__('os').environ.get('POSTGRES_PASSWORD')
+ if not password:
+  for line in (ROOT/'.vexdb-pg18.env').read_text().splitlines():
+   if line.startswith('POSTGRES_PASSWORD='):password=line.split('=',1)[1].strip().strip('"'+"'")
+ return dict(host='127.0.0.1',port=15433,user='postgres',password=password)
+def equivalent(a,b):
+ assert [h.doc_id for h in a]==[h.doc_id for h in b]
+ for x,y in zip(a,b):
+  assert (x.bm25_evaluated,x.candidate_count)==(y.bm25_evaluated,y.candidate_count)
+  assert all(abs(getattr(x,k)-getattr(y,k))<1e-10 for k in ('bm25_score','vector_distance','hybrid_score'))
 
 SIG='(public.floatvector,text[],integer,integer,integer,double precision,text,bigint,text)'
 NAME='search_cached_final_trial'
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--output',required=True,type=Path);p.add_argument('--seconds',type=int,default=120);args=p.parse_args();assert args.seconds>=60
+ global NAME
+ p=argparse.ArgumentParser();p.add_argument('--output',required=True,type=Path);p.add_argument('--seconds',type=int,default=120);p.add_argument('--public-api',action='store_true');args=p.parse_args();assert args.seconds>=60
+ if args.public_api:NAME='search_plan_cached'
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
  cfg=settings();suffix=uuid.uuid4().hex[:10];db='cache_final_'+suffix;roles=['cache_even_'+suffix,'cache_odd_'+suffix];made=[];created=False
  state={'status':'running','started':now(),'api_pairs':0,'invalid_pairs':0,'reader_transactions':0,'writer_commits':0,'errors':[],'seconds':args.seconds,'stable_release_approved':False}
@@ -38,7 +53,22 @@ def main():
    for i in range(1,241):c.execute('INSERT INTO vexdb_hybrid.docs(doc_id,content,tokens,embedding,category) VALUES(%s,%s,%s,%s::floatvector,%s)',(i,'final',['common']+['rare']*(i%4),json.dumps([1.,i*.001,.1]),'even' if i%2==0 else 'odd'))
    ddl=c.execute("SELECT pg_get_functiondef('vexdb_hybrid.search"+SIG+"'::regprocedure)").fetchone()[0];assert ddl.count('force_custom_plan')==1
    clone=ddl.replace('CREATE OR REPLACE FUNCTION vexdb_hybrid.search(','CREATE FUNCTION vexdb_hybrid.'+NAME+'(',1).replace('force_custom_plan','force_generic_plan',1)
-   state['original_sha256']=hashlib.sha256(ddl.encode()).hexdigest();(out/'clone.sql').write_text(clone);c.execute(clone,prepare=False)
+   state['original_sha256']=hashlib.sha256(ddl.encode()).hexdigest();(out/'clone.sql').write_text(clone)
+   if args.public_api:
+    from hybrid_client.plan_cache import install_plan_cache,uninstall_plan_cache,search_with_plan_cache,PlanCachePolicy
+    for alteration in ('VOLATILE',"SET plan_cache_mode TO 'force_generic_plan'"):
+     try:
+      with c.transaction():
+       c.execute('ALTER FUNCTION vexdb_hybrid.search'+SIG+' '+alteration)
+       install_plan_cache(c)
+     except ValueError:state['unrecognized_contract_rejections']=state.get('unrecognized_contract_rejections',0)+1
+     else:raise AssertionError('modified contract accepted')
+    install_plan_cache(c)
+    try:
+     with c.transaction():install_plan_cache(c)
+    except psycopg.errors.DuplicateFunction:state['duplicate_install_rejected']=True
+    else:raise AssertionError('duplicate installation replaced function')
+   else:c.execute(clone,prepare=False)
    c.execute('SET jit=off');c.execute('SET vexdb.ef_search=100')
    def cases(parity=None):
     for terms in (None,[],['missing'],['common','common','rare'],['common']+['oov'+str(i) for i in range(30)]):
@@ -103,7 +133,18 @@ def main():
   with psycopg.connect(**cfg,dbname=db,autocommit=True) as c:
    assert c.execute('SELECT count(*),sum(doc_len) FROM vexdb_hybrid.docs').fetchone()==c.execute('SELECT n,total_len FROM vexdb_hybrid.bm25_corpus_stats').fetchone()
    assert c.execute('SELECT count(*) FROM vexdb_hybrid.bm25_term_stats s FULL JOIN (SELECT term,count(*) AS df FROM vexdb_hybrid.postings GROUP BY term) p USING(term) WHERE s.df IS DISTINCT FROM p.df').fetchone()[0]==0
-   c.execute('DROP FUNCTION vexdb_hybrid.'+NAME+SIG);assert invoke(c,'search',base())
+   if args.public_api:
+    policy=PlanCachePolicy({'approved'})
+    reference=invoke(c,'search',base(n=100,m=50))
+    equivalent(reference,search_with_plan_cache(c,'[1,.08,.1]',['common','rare'],policy=policy,context_id='approved',exclude_doc_id=1))
+    uninstall_plan_cache(c)
+    equivalent(reference,search_with_plan_cache(c,'[1,.08,.1]',['common','rare'],policy=policy,context_id='unknown',exclude_doc_id=1))
+    try:
+     with c.transaction():search_with_plan_cache(c,'[1,.08,.1]',['common'],policy=policy,context_id='approved')
+    except psycopg.errors.UndefinedFunction:state['missing_function_not_retried']=True
+    else:raise AssertionError('missing function silently retried')
+   else:c.execute('DROP FUNCTION vexdb_hybrid.'+NAME+SIG)
+   assert invoke(c,'search',base())
   state.update(status='passed',finished=now(),scope='Synthetic3D correctness/RLS write stress; not latency or production capacity certification')
  except BaseException as e:state.update(status='failed',error=repr(e));raise
  finally:

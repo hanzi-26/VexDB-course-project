@@ -1,0 +1,39 @@
+{
+  "sql_sha256": "9ee624321d692a1a44d19e8202399698a1fea7ee3f03bc23aba8a305d21c4e40",
+  "aggregates": [
+    {
+      "dataset": "nfcorpus",
+      "mode": "custom",
+      "samples": 12,
+      "mean_planning_ms": 0.5380833333333335,
+      "mean_execution_ms": 2.8785833333333333,
+      "query_count": 4
+    },
+    {
+      "dataset": "nfcorpus",
+      "mode": "generic",
+      "samples": 12,
+      "mean_planning_ms": 0.10300000000000002,
+      "mean_execution_ms": 2.8859166666666667,
+      "query_count": 4
+    },
+    {
+      "dataset": "arguana",
+      "mode": "custom",
+      "samples": 12,
+      "mean_planning_ms": 0.6309999999999999,
+      "mean_execution_ms": 6.289750000000001,
+      "query_count": 4
+    },
+    {
+      "dataset": "arguana",
+      "mode": "generic",
+      "samples": 12,
+      "mean_planning_ms": 0.13358333333333336,
+      "mean_execution_ms": 6.294249999999999,
+      "query_count": 4
+    }
+  ],
+  "scope": "Extract original RETURN QUERY; identical9-parameter prepared SQL, custom versus generic. Instrumented EXPLAIN excludes outer PLpgSQL/driver time. Not QPS evidence; plans may differ.",
+  "not_throughput_evidence": true
+}

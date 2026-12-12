@@ -1,31 +1,36 @@
-# VexDB hybrid client 0.2.0rc1
+# VexDB hybrid client 0.3.0rc1
 
-Release candidate for PostgreSQL 18 / Linux ARM64, public-schema floatvector and the existing VexDB hybrid 1.12 API. Native extension binaries, models, corpus data and credentials are not bundled. Current executable validation uses CPython 3.14; Python >=3.10 is the source compatibility requirement, not a completed multi-version certification.
-
-The existing `search` API and default scoring remain unchanged. The opt-in server-side exact plans retain the original ANN window, BM25 window, normalization, weights and tie order. They do not guarantee lower latency for every query or workload. Deploy only after calibration and validation on your hardware.
+PG18/Linux ARM64 optional client for the unmodified public-schema VexDB1.12 hybrid API. Original search and defaults remain unchanged. This candidate adds an explicit plan-reuse API; it is not a universal latency guarantee or GA certification.
 
 ```python
-from hybrid_client.server_exact import install_server_exact, search_server_exact
+from hybrid_client.plan_cache import (
+    install_plan_cache, uninstall_plan_cache,
+    PlanCachePolicy, search_with_plan_cache, plan_cache_decision,
+)
 
-# Explicit, transactional DDL; run as the corpus owner in a maintenance window.
-install_server_exact(conn)
-hits = search_server_exact(conn, vector, tokens, access="doc_batch")
+# Explicit owner DDL; collision rejects and rolls back, no original replacement.
+install_plan_cache(conn)
+
+# Approve only after calibration on this corpus/index/environment/concurrency.
+policy = PlanCachePolicy(frozenset({"my-corpus-rev1:16-readers"}))
+hits = search_with_plan_cache(
+    conn, vector, tokens,
+    policy=policy, context_id="my-corpus-rev1:16-readers",
+)
+# Unknown/missing context, filters or changed options use original search once.
+# Without policy, this API also defaults to original search.
+
+uninstall_plan_cache(conn)
 ```
 
-Four invoker-rights, STABLE functions are added. Original functions, corpus, models and indexes are not replaced. Existing table grants and RLS continue to apply; BM25 corpus statistics remain global, not tenant-local. No performance profile is enabled by default. Database errors are propagated, not silently retried.
+Context IDs are caller-owned deployment identifiers, not security controls or automatic concurrency detection. There is no built-in dataset whitelist. Approval must cover corpus/index revisions, hardware, concurrency and write regime; recalibrate after changes. The supported optimized request contract is unfiltered Top10/ANN100/BM25-50/text-weight0.3/auto scoring. Other requests preserve the original API. Database errors propagate; an approved context with a missing optional function raises an error rather than silently retrying.
 
-Rollback:
+The installer verifies PostgreSQL18, extension1.12, original PLpgSQL scoring body, STABLE and invoker attributes. Unsupported/customized contracts are rejected. Installation adds one STABLE invoker function using generic plan reuse; no model/table/index or original function is changed. Installation is not idempotent. Uninstall removes only the optional function, without CASCADE; existing dependencies cause an explicit error.
 
-```python
-from hybrid_client.server_exact import uninstall_server_exact
-uninstall_server_exact(conn)
-# Existing hybrid_client.search remains available.
-```
+Same candidates, BM25 formula, normalization and tie order are retained. Row-level security remains invoker-side, while BM25 global corpus statistics are not tenant-local. Category filtering is a business filter, not authorization. The new wrapper falls back on category-filtered requests because their performance was not admitted, even though server semantic parity is validated separately.
 
-Installation is not idempotent: collisions fail and roll back the whole installation rather than replacing unknown functions. Do not drop the new functions while dependent applications are in use. This package does not install the underlying VexDB native extension.
+Prior prototype evidence:1,074 ranking-equivalent queries across seven observed public/development datasets;11/14 workload/concurrency contexts met QPS+5%,P95-5%,P99 non-worse. NFCorpus1-client and Quora1/16-client failed the joint gate. Those observations are not hardcoded production approvals. Measurements exclude tokenization/model inference; prior throughput cannot be claimed for this wheel until its own paired test. Planning/execution mechanism probes use instrumented identical SQL and are separate from throughput measurements.
 
-Verification sources are in tests/server_exact_api.py and diagnostics/server_exact_trial.py (or tests/ and diagnostics/ in the course-repository layout). Integration tests use dedicated rollback-only fixtures. Published performance claims must include all quality metrics, P50/P95/P99, concurrency, environment and negative results; cached-embedding throughput is not end-to-end model-serving throughput.
+0.2.0rc1 remains frozen and its wheel is retained for rollback. This new candidate requires its own installed-wheel validation and CI evidence. No stable-release approval follows from building a wheel.
 
-Release approval is separate from wheel creation: the release evidence/manifest records remaining gaps. A prerelease wheel is not a claim of universal production readiness.
-
-Known inherited native limitation: the current native graph implementation uses the PostgreSQL visibility-map fork number for its vector storage. PostgreSQL18's default WAL-logged CREATE DATABASE TEMPLATE copying can report invalid page headers on an existing vector index. Do not treat this as permission to zero or repair files. Release validation rebuilds isolated corpora from original text/vectors; prefer a tested logical backup/restore workflow rather than default binary template copying. This client release does not fix or certify native database-template copying.
+Inherited native limitation: current vector storage reuses the PostgreSQL visibility-map fork. Default binary database-template copying can fail page validation. This client does not repair that native storage boundary. Use tested logical rebuild/restore procedures; never zero or repair original files as part of these tests.

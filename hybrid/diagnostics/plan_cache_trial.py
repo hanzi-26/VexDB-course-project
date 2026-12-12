@@ -4,7 +4,7 @@ os.environ['OMP_NUM_THREADS']='1';os.environ['OPENBLAS_NUM_THREADS']='1'
 import sys,argparse,json,fcntl,hashlib,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-sys.path[:0]=[str(ROOT),str(ROOT/'benchmarks')]
+sys.path[:0]=[str(ROOT),str(ROOT/'benchmarks'),str(ROOT/'diagnostics')]
 import numpy as np
 import psycopg
 from psycopg import sql
@@ -15,11 +15,16 @@ from standard_metrics import quality
 from sift_concurrency import settings,write_json,now
 import optimize_hybrid as opt
 import preserved_execution_trial as perf
+PUBLIC_API=False
+PUBLIC_POLICY=None
 NAME='search_cached_trial'
 SIG='(public.floatvector,text[],integer,integer,integer,double precision,text,bigint,text)'
 
 
 def cached(c,q,ex,options):
+ if PUBLIC_API:
+  from hybrid_client.plan_cache import search_with_plan_cache
+  return search_with_plan_cache(c,q[2],q[1],options=options,exclude_doc_id=ex,policy=PUBLIC_POLICY,context_id='paired-benchmark')
  return [SearchHit(*r) for r in c.execute('SELECT * FROM vexdb_hybrid.'+NAME+'(%s::floatvector,%s::text[],%s,%s,%s,%s,%s,%s,%s)',
   (q[2],q[1],options.top_k,options.vector_candidates,options.bm25_candidates,options.text_weight,None,ex,options.scoring_path),prepare=True).fetchall()]
 
@@ -30,11 +35,15 @@ def call(c,q,ex,options,path):
 
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--datasets',nargs='+',default=['nfcorpus','arguana']);args=p.parse_args()
+ global PUBLIC_API,NAME,PUBLIC_POLICY
+ p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--datasets',nargs='+',default=['nfcorpus','arguana']);p.add_argument('--public-api',action='store_true');args=p.parse_args()
+ if args.public_api:
+  from hybrid_client.plan_cache import PlanCachePolicy
+  PUBLIC_API=True;NAME='search_plan_cached';PUBLIC_POLICY=PlanCachePolicy({'paired-benchmark'})
  assert set(args.datasets)<=set(opt.BENCHMARKS)|{'scifact'}
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
  lock=(ROOT/'baselines/runner.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
- cfg=settings();state={'status':'running','started':now(),'quality':{},'runs':[],
+ cfg=settings();state={'status':'running','started':now(),'quality':{},'runs':[],'public_api':args.public_api,'client_module':__import__('hybrid_client').__file__,
   'protocol':'Clone actual original server function; only internal force_custom_plan -> force_generic_plan. Same candidates/scoring/validation. Previously-used held-out queries; three rotated512-request rounds,1/16 clients; warm8 per connection. Includes SQL+transport, excludes embedding/tokenization. No dataset-specific routing.','stable_release_approved':False}
  def save():write_json(out/'summary.json',state)
  save();(out/'experiment-source.py').write_bytes(Path(__file__).read_bytes());perf.retrieve=call
@@ -56,7 +65,12 @@ def main():
      assert ddl.count('force_custom_plan')==1
      clone=ddl.replace('CREATE OR REPLACE FUNCTION vexdb_hybrid.search(','CREATE FUNCTION vexdb_hybrid.'+NAME+'(',1).replace('force_custom_plan','force_generic_plan',1)
      assert clone!=ddl and NAME in clone
-     c.execute(clone,prepare=False);installed=True;(dest/'cloned-function.sql').write_text(clone)
+
+     if args.public_api:
+      from hybrid_client.plan_cache import install_plan_cache
+      install_plan_cache(c)
+     else:c.execute(clone,prepare=False)
+     installed=True;(dest/'cloned-function.sql').write_text(clone)
      state.setdefault('original_function_sha256',{})[dataset]=hashlib.sha256(ddl.encode()).hexdigest()
      perf.configure(c);ref={};scores=[]
      for q in qs:

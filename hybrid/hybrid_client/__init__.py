@@ -10,4 +10,4 @@ def __getattr__(name):
         return BGEEncoder
     raise AttributeError(name)
 
-__version__ = "0.2.0rc1"
+__version__ = "0.3.0rc1"

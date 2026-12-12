@@ -1,0 +1,177 @@
+{
+  "version": "0.3.0rc1",
+  "state": "optional_api_release_candidate_pending_ci",
+  "stable_release_approved": false,
+  "native_api": "1.12",
+  "target": "PG18/Linux ARM64",
+  "ci_validated_source_commit": null,
+  "artifact": {
+    "filename": "vexdb_hybrid_client-0.3.0rc1-py3-none-any.whl",
+    "sha256": "a7286183e87a449f756d206817d6f5eb65e486eae35b34ff0d6c47877bdcaaab"
+  },
+  "package_payload_sha256": {
+    "hybrid_client/guarded.py": "2504ef402c5e3fcae50e926d08836f76cfcb23238558d6a184f3a69d865dbb6b",
+    "hybrid_client/embedding.py": "479f9cc3e40ad9cf91372cfefb1bd5393db6e1f4fc70ca0eb066f72f8619fbee",
+    "hybrid_client/budget.py": "bb598072904a584c369331e0d7f9ea9384bbf12fd94b9eb2a8746467bac34b48",
+    "hybrid_client/__init__.py": "69c657980fa2405d019a6d3f5a35f6cc83ac039f14970dcf702debfc53461339",
+    "hybrid_client/profiles.json": "7d3347f6e9b90d9b5fe3226afab934547c9016ac68f208260652851ae24cd1fa",
+    "hybrid_client/plan_cache.py": "d261de3d73e527526ca056dfd8f4d59f3c986c23c48dc3f286588ce3f81b260c",
+    "hybrid_client/fast.py": "7c6d28c9de4a75c645e9281c5a9778b255b4040b0534cdeccdf7c386969ab114",
+    "hybrid_client/adaptive.py": "148d8cdf546318b1d4c75a2688bd58efdc68b213eca36a28e152261fc21d1ac3",
+    "hybrid_client/server_exact.py": "64491a5ea1bf9b4b90fb0b59d00b7fa44289fe8412a26af79a72861a851f617c",
+    "hybrid_client/fusion.py": "7fbaaba4d73947a8d9598f7367ff29b84118201706638fba21b9ed0bd3e6f8ab",
+    "hybrid_client/window_sql.py": "bce97c80cfea412b5893ad6611f8bba737b003662229a408587fdf29ad512a8b",
+    "hybrid_client/search.py": "80839bb94557c5387772459b37aab3d2bfddb895d033fc5428de4d8c95b7821f",
+    "hybrid_client/original_exact.py": "3f42f4103788a9fde3b156bddf0ce43474a6fe2e58d92358d00bcbfd87442d9a",
+    "hybrid_client/preserved_optimized.py": "3c6936d1c664df0ccefff0ca9ea1f51ce0733a9491c693272642ad48baaa8f1a",
+    "hybrid_client/impact.py": "b6c840b93a3f9a24b5a078e2ea08d25c9a27f089b4c61cc0f534f6e72729d505",
+    "hybrid_client/preserved.py": "47dfb7ef9113acca0c325fcae9885f54e18d4ed697b66edfa5f79aab3cfc0338",
+    "hybrid_client/sql/window_fast.sql": "7883e64a72dfa7c220e1e9bcec34a4c1eeeb1f40dfad26eca3983e2ae157d13c",
+    "hybrid_client/sql/impact_search.sql": "fb3aa9dff8df1abc69b557c23fa6839083e5e365c64bddcbb27f5f80cda1c98e",
+    "hybrid_client/sql/budget.sql": "f8e2513abb6cbb83a1429b7eefe0a11dd7ec9b40e3d2e6ee5685e119da92a4ac",
+    "hybrid_client/sql/impact_reanchor.sql": "c459ef2d9a360f46e712b7ebb422d43bcb77199628158865882581124e557faf",
+    "hybrid_client/sql/plan_cache_install.sql": "8e152b2bbee54b6ef04244a3d7f3506a4435d66c128c6fedf674bf60f13f5a57",
+    "hybrid_client/sql/server_exact_install.sql": "1c587216ca1638ae29178c0844d00578daa9bc7967f3cd7a3496085f6f775367",
+    "hybrid_client/sql/repair_backup_membership.sql": "85d9302fb1fcaae82049985f7db202c78826109f91d78746d1d5324cd7d29b78",
+    "hybrid_client/sql/impact_install.sql": "67d835a0c328ef2d2b7d1475b73961894baf14fddf12d1fda83644aaece1b220",
+    "hybrid_client/sql/window_fused.sql": "f8a4c474ca8d0cfd9ec0271a63635b16e9cfe9b3a944b4a5ed5dfdaab98093aa",
+    "hybrid_client/sql/impact_uninstall.sql": "3d3705c2cb82c3d1f8c4b78f478260495af41007f49da7159a9d8026414ce567"
+  },
+  "deployment_profile": {
+    "version": 1,
+    "backend": "original",
+    "options": {
+      "top_k": 10,
+      "vector_candidates": 100,
+      "bm25_candidates": 50,
+      "text_weight": 0.3,
+      "scoring_path": "auto"
+    },
+    "access_policy": {}
+  },
+  "production_plan_cache_allowlist": [],
+  "plan_cache_performance_rejections": [
+    {
+      "dataset": "fiqa",
+      "clients": 1
+    },
+    {
+      "dataset": "nfcorpus",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 16
+    },
+    {
+      "dataset": "trec-covid",
+      "clients": 1
+    }
+  ],
+  "experimental_performance_only": [
+    {
+      "dataset": "nfcorpus",
+      "clients": 1
+    },
+    {
+      "dataset": "nfcorpus",
+      "clients": 16
+    },
+    {
+      "dataset": "arguana",
+      "clients": 1
+    },
+    {
+      "dataset": "arguana",
+      "clients": 16
+    },
+    {
+      "dataset": "fiqa",
+      "clients": 16
+    },
+    {
+      "dataset": "scidocs",
+      "clients": 1
+    },
+    {
+      "dataset": "scidocs",
+      "clients": 16
+    },
+    {
+      "dataset": "trec-covid",
+      "clients": 16
+    },
+    {
+      "dataset": "quora",
+      "clients": 1
+    },
+    {
+      "dataset": "scifact",
+      "clients": 1
+    },
+    {
+      "dataset": "scifact",
+      "clients": 16
+    }
+  ],
+  "embedding_profile": {
+    "name": "bge128",
+    "model": "BAAI/bge-base-en-v1.5",
+    "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "language": "en",
+    "dimensions": 768,
+    "max_length": 128,
+    "pooling": "cls",
+    "normalize": true,
+    "query_prefix": "Represent this sentence for searching relevant passages: "
+  },
+  "activation_policy": "Public optional API available. Default approval set is empty; unknown contexts, category filters and nondefault options use original. Explicit deployment approvals are caller-calibrated IDs, not automatic dataset routing or authorization. SQL errors propagate without retry.",
+  "limitations": [
+    "inherited native database-template copy limitation remains",
+    "no independent business SLO certification",
+    "performance tail regressions retained"
+  ],
+  "final_validation": {
+    "evidence": "public-plan-cache-validation03-final",
+    "installed_wheel": true,
+    "api_pairs": 976,
+    "invalid_pairs": 12,
+    "original_contract_mutations_rejected": 2,
+    "role_cache_and_write_stress": "passed locally on CPython3.14; new CI pending",
+    "prototype_counts_are_historical": true
+  },
+  "public_optional_api": "hybrid_client.plan_cache: install_plan_cache,uninstall_plan_cache,PlanCachePolicy,plan_cache_decision,search_with_plan_cache",
+  "historical_prototype_performance_rejections": [
+    {
+      "dataset": "nfcorpus",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 16
+    }
+  ],
+  "current_wheel_performance_rejections": [
+    {
+      "dataset": "fiqa",
+      "clients": 1
+    },
+    {
+      "dataset": "trec-covid",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 16
+    }
+  ],
+  "performance_observation": "Actual installed0.3wheel passed11/14 on this run. Passing sets vary across runs; all historical/current failures remain in conservative rejection evidence, and production defaults stay empty."
+}

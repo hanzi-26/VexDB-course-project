@@ -25,6 +25,7 @@ jobs:
       - name: Input, routing and accounting contracts
         run: |
           python hybrid/tests/test_guarded.py
+          python hybrid/tests/test_plan_cache.py
           python hybrid/tests/dense_bound_math.py
           python hybrid/tests/test_load_accounting.py
           python hybrid/tests/frozen_release.py

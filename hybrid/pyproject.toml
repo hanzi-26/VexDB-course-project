@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vexdb-hybrid-client"
-version = "0.2.0rc1"
+version = "0.3.0rc1"
 description = "Lightweight client for the local VexDB-Lite hybrid search extension"
 requires-python = ">=3.10"
 readme = "RELEASE.md"

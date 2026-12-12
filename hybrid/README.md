@@ -128,3 +128,11 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 [原始混合计划复用实验](diagnostics/PLAN-CACHE-20261212.md)只改变临时克隆函数的内部计划缓存模式，七域1,074条查询排名/分数一致，43,008次请求中11/14个场景达到联合性能门槛。NFCorpus单连接和Quora单/16并发仍未通过；实验没有加入SDK默认路径，过滤/RLS/边界参数及该模式的持续写入仍待验证。该结果独立于此前覆盖索引优化，不宣称普遍加速。
 
 本轮收尾后，冻结清单见[FROZEN-0.2.0rc1.json](FROZEN-0.2.0rc1.json)，交付范围、默认回退及最终边界/写入结果见[冻结交付说明](FROZEN-RELEASE-20261212.md)。计划复用原型通过新增本地过滤/RLS/非法参数与有界写入检查，但继续隔离于发布wheel；三个尾延迟负例和未知上下文不启用。CI新增包内哈希与默认回退检查，默认配置冻结，后续修改须重新审查。
+
+## 0.3.0rc1 可调用计划复用接口
+
+当前候选版本为0.3.0rc1，新增显式审批上下文的计划复用API；此前0.2.0rc1及其冻结wheel继续保留作为历史与回滚目标。原始search、模型、候选和融合默认值不变。使用方法、安装契约及回退规则见[当前候选说明](RELEASE.md)。
+
+也可从模块目录使用已安装包演示：配置libpq的PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE后执行`python examples/plan_cache_demo.py install`；查询命令支持`--vector`、`--terms`和`--context`，默认无批准上下文，输出实际选择原因；只有经过自行校准后显式提供`--approved-context`才可能使用新路径。`uninstall`只删除可选函数。
+
+答辩与维护者评审的贡献、机制、对照公平性及不支持的主张见[工程论证](DEFENSE-ENGINEERING.md)。它将原型证据、仪器化机制实验与实际安装wheel的同轮结果分开；不宣称内核图算法创新、所有场景加速或在线embedding端到端吞吐。新的CI和候选包以实际通过结果为准，不继承旧版本的成功状态。

@@ -30,6 +30,25 @@ try:
        assert all(abs(getattr(a,k)-getattr(b,k))<1e-10 for k in ('bm25_score','vector_distance','hybrid_score'))
       cases+=1
   uninstall_server_exact(c);assert search(c,'[1,.1,.1]',['common']);cases+=1
+  from hybrid_client.plan_cache import install_plan_cache,uninstall_plan_cache,search_with_plan_cache,PlanCachePolicy
+  policy=PlanCachePolicy({'matrix'})
+  install_plan_cache(c)
+  try:
+   with c.transaction():install_plan_cache(c)
+  except psycopg.errors.DuplicateFunction:cases+=1
+  else:raise AssertionError('plan-cache duplicate installation replaced function')
+  for terms in ([],['common'],['common','rare'],['common']+['oov'+str(i) for i in range(30)]):
+   a=search(c,'[1,.1,.1]',terms,exclude_doc_id=1)
+   b=search_with_plan_cache(c,'[1,.1,.1]',terms,policy=policy,context_id='matrix',exclude_doc_id=1)
+   assert a==b;cases+=1
+  uninstall_plan_cache(c)
+  for kw in ({'context_id':'unknown'},{'context_id':'matrix','category':'even'},{'context_id':'matrix','options':SearchOptions(text_weight=1.)}):
+   assert search_with_plan_cache(c,'[1,.1,.1]',['common'],policy=policy,**kw);cases+=1
+  try:
+   with c.transaction():search_with_plan_cache(c,'[1,.1,.1]',['common'],policy=policy,context_id='matrix')
+  except psycopg.errors.UndefinedFunction:cases+=1
+  else:raise AssertionError('missing optional function silently retried')
+
  print(json.dumps({'status':'passed','python':sys.version,'machine':__import__('platform').machine(),'cases':cases,'wheel':__import__('hybrid_client').__file__}))
 finally:
  if created:
