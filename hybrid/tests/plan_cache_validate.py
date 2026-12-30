@@ -2,7 +2,7 @@
 import sys,json,uuid,time,threading,argparse,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-sys.path[:0]=[str(ROOT),str(ROOT/'benchmarks'),str(ROOT/'diagnostics')]
+if '--installed' not in sys.argv:sys.path.insert(0,str(ROOT))
 import psycopg
 from psycopg import sql
 from hybrid_client import SearchHit
@@ -28,11 +28,17 @@ NAME='search_cached_final_trial'
 
 def main():
  global NAME
- p=argparse.ArgumentParser();p.add_argument('--output',required=True,type=Path);p.add_argument('--seconds',type=int,default=120);p.add_argument('--public-api',action='store_true');args=p.parse_args();assert args.seconds>=60
+ p=argparse.ArgumentParser();p.add_argument('--output',required=True,type=Path);p.add_argument('--seconds',type=int,default=120);p.add_argument('--public-api',action='store_true');p.add_argument('--installed',action='store_true');p.add_argument('--balanced',action='store_true');args=p.parse_args();assert args.seconds>=60
+ if args.balanced:
+  args.public_api=True
+  from hybrid_client.balanced import BalancedPolicy,install_balanced,uninstall_balanced,search_balanced,_DDL
+  approval=dict(policy=BalancedPolicy({'test'}),context_id='test')
+  long_terms=['common','rare']+['oov'+str(i) for i in range(22)]
  if args.public_api:NAME='search_plan_cached'
  out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
  cfg=settings();suffix=uuid.uuid4().hex[:10];db='cache_final_'+suffix;roles=['cache_even_'+suffix,'cache_odd_'+suffix];made=[];created=False
  state={'status':'running','started':now(),'api_pairs':0,'invalid_pairs':0,'reader_transactions':0,'writer_commits':0,'errors':[],'seconds':args.seconds,'stable_release_approved':False}
+ state.update(balanced=args.balanced,module=__import__('hybrid_client').__file__,balanced_pairs=0)
  stop=threading.Event();lock=threading.Lock()
  def save():write_json(out/'summary.json',state)
  def invoke(c,name,params):return [SearchHit(*r) for r in c.execute('SELECT * FROM vexdb_hybrid.'+name+'(%s::floatvector,%s::text[],%s,%s,%s,%s,%s,%s,%s)',params,prepare=True).fetchall()]
@@ -64,6 +70,9 @@ def main():
      except ValueError:state['unrecognized_contract_rejections']=state.get('unrecognized_contract_rejections',0)+1
      else:raise AssertionError('modified contract accepted')
     install_plan_cache(c)
+    if args.balanced:
+     install_balanced(c)
+     (out/'balanced.sql').write_text(_DDL)
     try:
      with c.transaction():install_plan_cache(c)
     except psycopg.errors.DuplicateFunction:state['duplicate_install_rejected']=True
@@ -71,6 +80,14 @@ def main():
    else:c.execute(clone,prepare=False)
    c.execute('SET jit=off');c.execute('SET vexdb.ef_search=100')
    def cases(parity=None):
+    if args.balanced:
+     for terms in (None,[],['missing'],['common','rare'],long_terms[:-1]+['common'],long_terms,long_terms+['more']):
+      for ex in (None,1,2**40):
+       a=invoke(c,'search',base(n=100,m=50,terms=terms,ex=ex))
+       b=search_balanced(c,'[1,.08,.1]',terms,exclude_doc_id=ex,**approval)
+       assert a==b
+       if parity is not None:assert all(h.doc_id%2==parity for h in b)
+       state['balanced_pairs']+=1
     for terms in (None,[],['missing'],['common','common','rare'],['common']+['oov'+str(i) for i in range(30)]):
      for w,m in ((0.,0),(.3,1),(.3,32),(1.,60)):
       for cat in (None,'even','odd','missing'):
@@ -85,6 +102,18 @@ def main():
      except psycopg.Error as e:errors.append(e.sqlstate)
      else:raise AssertionError('invalid request accepted')
     assert errors[0]==errors[1];state['invalid_pairs']+=1
+   if args.balanced:
+    for vector in (None,'[0,0,0]','[NaN,0,0]','[Infinity,0,0]','[1,0]','bad'):
+     errors=[]
+     for specialized in (False,True):
+      try:
+       with c.transaction():
+        if specialized:c.execute('SELECT * FROM vexdb_hybrid.search_balanced(%s::floatvector,NULL,NULL)',(vector,))
+        else:invoke(c,'search',base(v=vector,n=100,m=50))
+      except psycopg.Error as e:errors.append(e.sqlstate)
+      else:raise AssertionError('invalid vector accepted')
+     assert errors[0]==errors[1]
+    state['balanced_invalid_pairs']=6
    c.execute('ALTER TABLE vexdb_hybrid.docs ENABLE ROW LEVEL SECURITY')
    for role,parity in zip(roles,(0,1)):
     c.execute(sql.SQL('GRANT USAGE ON SCHEMA public,vexdb_hybrid TO {}').format(sql.Identifier(role)))
@@ -103,7 +132,13 @@ def main():
      while not stop.is_set():
       with c.transaction():
        c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-       params=base(cat=(None,'even','odd')[j%3]);a=invoke(c,'search',params);b=invoke(c,NAME,params);equivalent(a,b)
+       if args.balanced:
+        terms=long_terms if j%2 else ['common','rare']
+        a=invoke(c,'search',base(n=100,m=50,terms=terms))
+        b=search_balanced(c,'[1,.08,.1]',terms,exclude_doc_id=1,**approval)
+        assert a==b
+       else:
+        params=base(cat=(None,'even','odd')[j%3]);a=invoke(c,'search',params);b=invoke(c,NAME,params);equivalent(a,b)
        if i<2:assert all(h.doc_id%2==i for h in b)
       with lock:state['reader_transactions']+=1
       j+=1
@@ -137,6 +172,7 @@ def main():
     policy=PlanCachePolicy({'approved'})
     reference=invoke(c,'search',base(n=100,m=50))
     equivalent(reference,search_with_plan_cache(c,'[1,.08,.1]',['common','rare'],policy=policy,context_id='approved',exclude_doc_id=1))
+    if args.balanced:uninstall_balanced(c)
     uninstall_plan_cache(c)
     equivalent(reference,search_with_plan_cache(c,'[1,.08,.1]',['common','rare'],policy=policy,context_id='unknown',exclude_doc_id=1))
     try:

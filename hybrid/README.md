@@ -131,8 +131,15 @@ hits = search_original_profile(conn, vector, tokens, policy=policy)
 
 ## 0.3.0rc1 可调用计划复用接口
 
-当前候选版本为0.3.0rc1，新增显式审批上下文的计划复用API；此前0.2.0rc1及其冻结wheel继续保留作为历史与回滚目标。原始search、模型、候选和融合默认值不变。使用方法、安装契约及回退规则见[当前候选说明](RELEASE.md)。
+0.3.0rc1 新增显式审批上下文的计划复用API；此前0.2.0rc1及其冻结wheel继续保留作为历史与回滚目标。原始search、模型、候选和融合默认值不变。使用方法、安装契约及回退规则见[当前候选说明](RELEASE.md)。
 
 也可从模块目录使用已安装包演示：配置libpq的PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE后执行`python examples/plan_cache_demo.py install`；查询命令支持`--vector`、`--terms`和`--context`，默认无批准上下文，输出实际选择原因；只有经过自行校准后显式提供`--approved-context`才可能使用新路径。`uninstall`只删除可选函数。
 
-答辩与维护者评审的贡献、机制、对照公平性及不支持的主张见[工程论证](DEFENSE-ENGINEERING.md)。它将原型证据、仪器化机制实验与实际安装wheel的同轮结果分开；不宣称内核图算法创新、所有场景加速或在线embedding端到端吞吐。新的CI和候选包以实际通过结果为准，不继承旧版本的成功状态。
+
+## 0.3.0rc2 固定参数 SQL 特化
+
+当前候选包增加单独安装和批准的 `search_balanced`。它按 PostgreSQL 清洗后的词数选择点查或正向扫描，保留 ANN 候选的显式重排。原有 `search` 和计划复用授权不变。接口和回滚步骤见[安装说明](RELEASE.md)，验证和限制见[本地复测](VALIDATION-0.3.0rc2.md)。
+
+## 自适应图索引距离复用
+
+[实测结果与复现步骤](BENCHMARKS.md)包含七个 BEIR 数据集和 SIFT-1M 的同索引比较、输入哈希及运行命令。

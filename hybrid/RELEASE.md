@@ -1,6 +1,21 @@
-# VexDB hybrid client 0.3.0rc1
+# VexDB hybrid client 0.3.0rc2
 
-PG18/Linux ARM64 optional client for the unmodified public-schema VexDB1.12 hybrid API. Original search and defaults remain unchanged. This candidate adds an explicit plan-reuse API; it is not a universal latency guarantee or GA certification.
+PG18/Linux ARM64 optional client for the unmodified public-schema VexDB1.12 hybrid API. Original search and defaults remain unchanged. This candidate adds an independently approved specialization of the default balanced query. Production approval is empty. Neither optimization is active in search().
+
+```python
+from hybrid_client.balanced import (
+    BalancedPolicy, install_balanced, search_balanced, uninstall_balanced,
+)
+
+install_balanced(conn)  # Owner, once per database
+policy = BalancedPolicy({"validated-deployment-v1"})
+hits = search_balanced(conn, vector, tokens, policy=policy,
+                       context_id="validated-deployment-v1")
+uninstall_balanced(conn)  # After reverting callers to search()
+```
+
+The specialized function uses fixed Top10, ANN100, BM25 depth 50 and text weight 0.3. It chooses a static branch after PostgreSQL cleans and deduplicates terms. The point branch reads document lengths in the original scan and aggregates only matching postings. The forward branch also reads tokens. Both explicitly re-sort the 101 ANN hits after exclusion before taking 100. Preserving this sort is necessary for score normalization at the ANN batch boundary. A separate BalancedPolicy is required. A missing approval, category filter or non-default option uses search() once. Approved SQL errors propagate. No new index or inference step is required. The existing 0.3.0rc1 API below remains available independently.
+
 
 ```python
 from hybrid_client.plan_cache import (

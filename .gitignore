@@ -441,3 +441,6 @@ vexdb_duckdb/test/benchmark/data/*.ibin
 /hybrid/**/*.lock
 /hybrid/baselines/tools/trec_eval
 !/hybrid/.env.example
+/hybrid/benchmarks/beir/
+/hybrid/benchmarks/sift-1m/
+/hybrid/release-artifacts/

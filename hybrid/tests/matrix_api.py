@@ -49,6 +49,31 @@ try:
   except psycopg.errors.UndefinedFunction:cases+=1
   else:raise AssertionError('missing optional function silently retried')
 
+  from hybrid_client.balanced import install_balanced, uninstall_balanced, BalancedPolicy, search_balanced
+  approval=dict(policy=BalancedPolicy({'matrix'}),context_id='matrix')
+  install_balanced(c)
+  try:
+   with c.transaction():install_balanced(c)
+  except psycopg.errors.DuplicateFunction:cases+=1
+  else:raise AssertionError('duplicate specialization installed')
+  for n in (0,1,22,23,24,25,38):
+   terms=(['common']+['oov'+str(i) for i in range(n-1)] if n else [])
+   if n:terms+=['common']*4
+   for excluded in (None,1,2**40):
+    ref=search(c,'[1,.1,.1]',terms,exclude_doc_id=excluded)
+    got=search_balanced(c,'[1,.1,.1]',terms,exclude_doc_id=excluded,**approval)
+    assert ref==got
+    assert all(x.retrieval_path==('ann_window_forward' if n>=24 else 'ann_window_point') for x in got)
+    cases+=1
+  uninstall_balanced(c)
+  for kw in ({'category':'even'},{'options':SearchOptions(text_weight=1.)},{'options':SearchOptions(top_k=1)}):
+   assert search_balanced(c,'[1,.1,.1]',['common'],**approval,**kw)==search(c,'[1,.1,.1]',['common'],**kw)
+   cases+=1
+  try:
+   with c.transaction():search_balanced(c,'[1,.1,.1]',[],**approval)
+  except psycopg.errors.UndefinedFunction:cases+=1
+  else:raise AssertionError('missing specialization silently retried')
+
  print(json.dumps({'status':'passed','python':sys.version,'machine':__import__('platform').machine(),'cases':cases,'wheel':__import__('hybrid_client').__file__}))
 finally:
  if created:

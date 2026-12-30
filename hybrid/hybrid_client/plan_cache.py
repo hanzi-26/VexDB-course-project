@@ -28,6 +28,10 @@ class PlanCachePolicy:
 
 def install_plan_cache(connection):
     """Atomically add an invoker function; reject unknown server/API contracts."""
+    _install_checked(connection, _SQL)
+
+
+def _install_checked(connection, ddl):
     with connection.transaction():
         version=int(connection.execute('SHOW server_version_num').fetchone()[0])
         if not 180000<=version<190000:raise ValueError('plan reuse is validated only on PostgreSQL18')
@@ -35,7 +39,7 @@ def install_plan_cache(connection):
         expected_config={'search_path=pg_catalog, public','plan_cache_mode=force_custom_plan'}
         if not row or row[0]!='1.12' or row[1].strip()!=_BODY or row[2]!='s' or row[3] or set(row[4] or [])!=expected_config:
             raise ValueError('require the unmodified public-schema 1.12 original search contract')
-        connection.execute(_SQL,prepare=False)
+        connection.execute(ddl,prepare=False)
 
 
 def uninstall_plan_cache(connection):
@@ -63,6 +67,12 @@ def search_with_plan_cache(connection,query_vector,query_terms=None,*,policy=Non
     if plan_cache_decision(policy=policy,context_id=context_id,options=options,category=category)!='plan_cached':
         return search(connection,query_vector,query_terms,options=options,category=category,exclude_doc_id=exclude_doc_id)
     options=options or SearchOptions()
+    query_vector,terms=_inputs(query_vector,query_terms)
+    params=(query_vector,terms,options.top_k,options.vector_candidates,options.bm25_candidates,options.text_weight,category,exclude_doc_id,options.scoring_path)
+    return [SearchHit(*r) for r in connection.execute('SELECT * FROM vexdb_hybrid.search_plan_cached(%s::floatvector,%s::text[],%s,%s,%s,%s,%s,%s,%s)',params,prepare=True).fetchall()]
+
+
+def _inputs(query_vector,query_terms):
     if not isinstance(query_vector,str):
         values=query_vector.tolist() if hasattr(query_vector,'tolist') else list(query_vector)
         if not values or not all(isfinite(x) for x in values) or not any(x!=0 for x in values):raise ValueError('invalid vector')
@@ -70,5 +80,4 @@ def search_with_plan_cache(connection,query_vector,query_terms=None,*,policy=Non
     if isinstance(query_terms,(str,bytes)):raise ValueError('query_terms must be a token sequence')
     terms=list(query_terms or [])
     if any(not isinstance(t,str) or not t for t in terms):raise ValueError('invalid term')
-    params=(query_vector,terms,options.top_k,options.vector_candidates,options.bm25_candidates,options.text_weight,category,exclude_doc_id,options.scoring_path)
-    return [SearchHit(*r) for r in connection.execute('SELECT * FROM vexdb_hybrid.search_plan_cached(%s::floatvector,%s::text[],%s,%s,%s,%s,%s,%s,%s)',params,prepare=True).fetchall()]
+    return query_vector,terms

@@ -23,6 +23,8 @@
 #include "vector_buffer/local_vec_cache.h"
 extern "C" {
 #include "utils/builtins.h"
+#include "access/xact.h"
+#include "storage/lmgr.h"
 PG_FUNCTION_INFO_V1(vexdb_last_search_info);
 Datum vexdb_last_search_info(PG_FUNCTION_ARGS);
 }
@@ -31,6 +33,7 @@ struct GraphScanInfo {
     const char *route = "none", *signature_state = "disabled";
     size_t rounds = 0, graph_ef = 0, distance_calls = 0, rescue_refinements = 0;
     size_t counted_rounds = 0;
+    size_t initial_calls = 0, retry_calls = 0, matches = 0, reused = 0, slot_bytes = 0;
 };
 // Backend-local diagnostics, never shared across sessions or cached as answers.
 static GraphScanInfo last_search_info;
@@ -38,9 +41,12 @@ Datum vexdb_last_search_info(PG_FUNCTION_ARGS) {
     const auto &s=last_search_info;
     PG_RETURN_TEXT_P(cstring_to_text(psprintf(
         "{\"route\":\"%s\",\"signature_state\":\"%s\",\"rounds\":%zu,"
-        "\"graph_ef\":%zu,\"distance_calls\":%zu,\"rescue_refinements\":%zu,\"distance_counted\":%s}",
+        "\"graph_ef\":%zu,\"distance_calls\":%zu,\"rescue_refinements\":%zu,\"distance_counted\":%s,"
+        "\"initial_calls\":%zu,\"retry_calls\":%zu,\"retry_matches\":%zu,"
+        "\"reused\":%zu,\"slot_bytes\":%zu}",
         s.route,s.signature_state,s.rounds,s.graph_ef,s.distance_calls,s.rescue_refinements,
-        s.rounds && s.counted_rounds==s.rounds?"true":"false")));
+        s.rounds && s.counted_rounds==s.rounds?"true":"false",
+        s.initial_calls,s.retry_calls,s.matches,s.reused,s.slot_bytes)));
 }
 
 struct GraphIndexScanOpaqueData {
@@ -55,6 +61,7 @@ struct GraphIndexScanOpaqueData {
     IndexTuple cached_itup;
     size_t graph_ef = 0;
     GraphScanInfo info;
+    RetryDistances distances;
 
     GraphIndexScanOpaqueData()
         : first(true),
@@ -111,6 +118,7 @@ void graph_index_rescan_internal(IndexScanDesc scan, ScanKey keys, int nkeys, Sc
     so->tid_count = 0;
     so->graph_ef = 0;
     so->info = {};
+    so->distances = {};
     so->unordered_tids.clear();
     so->cached_itup = nullptr;
     MemoryContextReset(so->tmp_ctx);
@@ -276,10 +284,43 @@ retry:
                     std::sort(res.begin(),res.end(),[](const auto&a,const auto&b){return a.dist<b.dist;});
                     so->info.route="exact_signature_fallback";
                 } else {
-                    // Keep the original unobserved graph/PQ implementation on
-                    // the default route. Zero here means unmeasured, not free.
+                    // VACUUM can recycle node IDs. A snapshot alone does not
+                    // protect them. Never acquire or upgrade a relation lock here.
+                    const int mode = vexdb_lite_get_retry_distances();
+                    auto &cache = so->distances;
+                    // PostgreSQL does not supply LIMIT to this AM. The caller
+                    // can declare demand for the duration of a search function.
+                    // Decide once, before allocating. Never compare against the
+                    // expanded ef on retry or re-enable after losing eligibility.
+                    const bool enabled = mode == RETRY_DISTANCE_AUTO
+                        ? (so->first ? static_cast<size_t>(vexdb_lite_get_retry_budget()) > ef
+                                     : cache.slots != nullptr)
+                        : mode != RETRY_DISTANCE_OFF;
+                    if (enabled && !rescue_enabled &&
+                        XactReadOnly && heap && !RelationUsesLocalBuffers(heap) &&
+                        metap->id_type == IdType::U32 && !metap->use_cluster() && !graph_index_get_enable_async_insert(index) &&
+                        metap->precision_type == DistPrecisionType::FLOAT &&
+                        metap->quantizer_metainfo.get_type() == QuantizerType::NONE &&
+                        CheckRelationLockedByMe(heap, ShareLock, false)) {
+                        if (so->first) cache.init(metap->num_vectors, mode != RETRY_DISTANCE_OBSERVE);
+                        if (cache.slots) {
+                            cache.collecting = so->first;
+                            store.retry_distances = &cache;
+                        }
+                    } else {
+                        cache.slots = nullptr;
+                    }
                     GraphIndexAlgorithm algo{metap,store,distancer};
                     res=algo.search(ctx,query,ef);
+                    if (store.retry_distances) {
+                        ++so->info.counted_rounds;
+                        so->info.initial_calls = cache.initial_calls;
+                        so->info.retry_calls = cache.retry_calls;
+                        so->info.matches = cache.matches;
+                        so->info.reused = cache.reuse ? cache.matches : 0;
+                        so->info.slot_bytes = cache.capacity * sizeof(RetryDistances::Slot);
+                        so->info.distance_calls = cache.initial_calls + cache.retry_calls - so->info.reused;
+                    }
                     graph_count=std::min<size_t>(res.size(),metap->num_vectors);
                     so->info.route="graph";algo.destroy();
                 }

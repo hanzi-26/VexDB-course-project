@@ -8,6 +8,15 @@
 
 /* GUC variables */
 static int vexdb_lite_ef_search = 64;
+static int retry_budget = 0;
+static int retry_distances = RETRY_DISTANCE_OFF;
+static const struct config_enum_entry retry_distance_options[] = {
+    {"off", RETRY_DISTANCE_OFF, false},
+    {"observe", RETRY_DISTANCE_OBSERVE, false},
+    {"auto", RETRY_DISTANCE_AUTO, false},
+    {"reuse", RETRY_DISTANCE_REUSE, false},
+    {NULL, 0, false}
+};
 static bool vexdb_lite_signature_rescue = false;
 static bool vexdb_lite_enable_vec_buffer_manager = true;
 static int vexdb_lite_vector_buffers = 2097152;  /* 2GB in KB */
@@ -24,6 +33,8 @@ extern PgVexdbSessionAttrs vexdb_lite_session;
 extern "C" {
 
 /* Accessor functions */
+int vexdb_lite_get_retry_budget(void) { return retry_budget; }
+int vexdb_lite_get_retry_distances(void) { return retry_distances; }
 int vexdb_lite_get_ef_search(void) { return vexdb_lite_ef_search; }
 bool vexdb_lite_get_signature_rescue(void) { return vexdb_lite_signature_rescue; }
 bool vexdb_lite_get_enable_vec_buffer_manager(void) { return vexdb_lite_enable_vec_buffer_manager; }
@@ -43,6 +54,17 @@ static void assign_ef_search(int newval, void *extra)
 void
 vexdb_lite_init_guc(void)
 {
+    DefineCustomIntVariable("vexdb.retry_budget",
+        "Candidate demand for adaptive distance reuse. Zero means unknown.",
+        "Scope to a single retrieval function. This hint never changes search width.",
+        &retry_budget, 0, 0, INT_MAX, PGC_USERSET, GUC_NOT_IN_SAMPLE, NULL, NULL, NULL);
+
+    DefineCustomEnumVariable("vexdb.retry_distances",
+        "Observe or reuse raw distances during retries on SHARE-locked read-only scans.",
+        "The caller must hold SHARE on the heap. No lock is acquired by this setting.",
+        &retry_distances, RETRY_DISTANCE_OFF, retry_distance_options, PGC_USERSET,
+        GUC_NOT_IN_SAMPLE, NULL, NULL, NULL);
+
     DefineCustomBoolVariable("vexdb.signature_rescue",
         "Use L2 signature completion; use exact raw search while its model is unavailable.",
         NULL, &vexdb_lite_signature_rescue, false, PGC_USERSET, 0, NULL, NULL, NULL);

@@ -14,6 +14,9 @@ def main():
  for p,h in manifest['package_payload_sha256'].items():assert hashlib.sha256((ROOT/p).read_bytes()).hexdigest()==h,p
  profile=manifest['deployment_profile'];assert profile['backend']=='original'
  assert manifest['production_plan_cache_allowlist']==[]
+ from hybrid_client.balanced import BalancedPolicy
+ assert manifest['production_balanced_allowlist']==[]
+ assert not BalancedPolicy().approved_contexts
  contexts=manifest['plan_cache_performance_rejections']+[{'dataset':'unknown','clients':32}]
  calls=0
  marker=object()

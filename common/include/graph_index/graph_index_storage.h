@@ -37,6 +37,7 @@
 #include "index_inspect.h"
 #if defined(PG_VEXDB_TARGET_PG)
 #include "graph_index/parallel_build_locks.h"
+#include "graph_index/retry_distances.h"
 #endif
 
 PERF_DECLARE_CATS(MemPerfCats, true, read, write, calc, lock);
@@ -682,6 +683,9 @@ public:
     using point_type = elem_type;
     using point_type_data = typename elem_type::Data;
     static constexpr bool use_dist_cache = true;
+#if defined(PG_VEXDB_TARGET_PG)
+    RetryDistances *retry_distances = nullptr;
+#endif
 
     DiskStore(Relation index, Relation heap, Buffer metabuf, bool need_wal,
               bool parallel_build = false)
@@ -761,6 +765,14 @@ public:
     template <typename Distancer, typename VecAlloc = DEFAULT_ALLOCATOR<T>>
     void get_distance_batch(const Distancer &d, const char *query, const Vector<T, VecAlloc> &ids, float *dists)
     {
+#if defined(PG_VEXDB_TARGET_PG)
+        // This disk path already scores each element with get_distance_single.
+        // Preserve order, numerical precision and the original non-cache loop.
+        if (retry_distances) {
+            for (T id : ids) *dists++ = get_distance(d, query, id);
+            return;
+        }
+#endif
         const uint_fast16_t num = ids.size();
         for (T id : ids) {
             DO_PERF(read_vec);
@@ -778,6 +790,19 @@ public:
 
     template <typename Distancer>
     float get_distance(const Distancer &d, const char *query, T id)
+    {
+#if defined(PG_VEXDB_TARGET_PG)
+        if (retry_distances) {
+            return retry_distances->distance(static_cast<uint32>(id), [&] {
+                return read_distance(d, query, id);
+            });
+        }
+#endif
+        return read_distance(d, query, id);
+    }
+
+    template <typename Distancer>
+    float read_distance(const Distancer &d, const char *query, T id)
     {
         float dist = 0;
         DO_PERF(read_vec);

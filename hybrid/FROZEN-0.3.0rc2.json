@@ -1,0 +1,115 @@
+{
+  "version": "0.3.0rc2",
+  "state": "experimental_opt_in",
+  "stable_release_approved": false,
+  "native_api": "1.12",
+  "target": "PG18/Linux ARM64",
+  "ci_validated_source_commit": null,
+  "artifact": {
+    "filename": "vexdb_hybrid_client-0.3.0rc2-py3-none-any.whl",
+    "sha256": "b0a74963a59fe55c6760a1e286cf93e39f9739da39a5dcfc1b35bc5c430cbdc9"
+  },
+  "package_payload_sha256": {
+    "hybrid_client/__init__.py": "063b35c1b0151b854b8b6e0c96f4903c2c2b32379269fe0638cd14a57d359688",
+    "hybrid_client/adaptive.py": "148d8cdf546318b1d4c75a2688bd58efdc68b213eca36a28e152261fc21d1ac3",
+    "hybrid_client/balanced.py": "99363625c20e2226b0c3cc0228c35dbe83a0d4dc366b2f37392eaa28376f1d0c",
+    "hybrid_client/budget.py": "bb598072904a584c369331e0d7f9ea9384bbf12fd94b9eb2a8746467bac34b48",
+    "hybrid_client/embedding.py": "479f9cc3e40ad9cf91372cfefb1bd5393db6e1f4fc70ca0eb066f72f8619fbee",
+    "hybrid_client/fast.py": "7c6d28c9de4a75c645e9281c5a9778b255b4040b0534cdeccdf7c386969ab114",
+    "hybrid_client/fusion.py": "7fbaaba4d73947a8d9598f7367ff29b84118201706638fba21b9ed0bd3e6f8ab",
+    "hybrid_client/guarded.py": "2504ef402c5e3fcae50e926d08836f76cfcb23238558d6a184f3a69d865dbb6b",
+    "hybrid_client/impact.py": "b6c840b93a3f9a24b5a078e2ea08d25c9a27f089b4c61cc0f534f6e72729d505",
+    "hybrid_client/original_exact.py": "3f42f4103788a9fde3b156bddf0ce43474a6fe2e58d92358d00bcbfd87442d9a",
+    "hybrid_client/plan_cache.py": "28d3d4844c57d40781834abd4c261fce7342940d3cb8f1386fbeb4aeee3cfafd",
+    "hybrid_client/preserved.py": "47dfb7ef9113acca0c325fcae9885f54e18d4ed697b66edfa5f79aab3cfc0338",
+    "hybrid_client/preserved_optimized.py": "3c6936d1c664df0ccefff0ca9ea1f51ce0733a9491c693272642ad48baaa8f1a",
+    "hybrid_client/profiles.json": "7d3347f6e9b90d9b5fe3226afab934547c9016ac68f208260652851ae24cd1fa",
+    "hybrid_client/search.py": "80839bb94557c5387772459b37aab3d2bfddb895d033fc5428de4d8c95b7821f",
+    "hybrid_client/server_exact.py": "64491a5ea1bf9b4b90fb0b59d00b7fa44289fe8412a26af79a72861a851f617c",
+    "hybrid_client/window_sql.py": "bce97c80cfea412b5893ad6611f8bba737b003662229a408587fdf29ad512a8b",
+    "hybrid_client/sql/balanced_install.sql": "86d67305d97b076b91780b1d36235606dcad8741274d05406029bb7faf9265bc",
+    "hybrid_client/sql/balanced_query.sql": "8aa03e72db1a39059b39a58af2b59d3ef0c2275e6e850d3b35e23e28240a3c77",
+    "hybrid_client/sql/budget.sql": "f8e2513abb6cbb83a1429b7eefe0a11dd7ec9b40e3d2e6ee5685e119da92a4ac",
+    "hybrid_client/sql/impact_install.sql": "67d835a0c328ef2d2b7d1475b73961894baf14fddf12d1fda83644aaece1b220",
+    "hybrid_client/sql/impact_reanchor.sql": "c459ef2d9a360f46e712b7ebb422d43bcb77199628158865882581124e557faf",
+    "hybrid_client/sql/impact_search.sql": "fb3aa9dff8df1abc69b557c23fa6839083e5e365c64bddcbb27f5f80cda1c98e",
+    "hybrid_client/sql/impact_uninstall.sql": "3d3705c2cb82c3d1f8c4b78f478260495af41007f49da7159a9d8026414ce567",
+    "hybrid_client/sql/plan_cache_install.sql": "8e152b2bbee54b6ef04244a3d7f3506a4435d66c128c6fedf674bf60f13f5a57",
+    "hybrid_client/sql/repair_backup_membership.sql": "85d9302fb1fcaae82049985f7db202c78826109f91d78746d1d5324cd7d29b78",
+    "hybrid_client/sql/server_exact_install.sql": "1c587216ca1638ae29178c0844d00578daa9bc7967f3cd7a3496085f6f775367",
+    "hybrid_client/sql/window_fast.sql": "7883e64a72dfa7c220e1e9bcec34a4c1eeeb1f40dfad26eca3983e2ae157d13c",
+    "hybrid_client/sql/window_fused.sql": "f8a4c474ca8d0cfd9ec0271a63635b16e9cfe9b3a944b4a5ed5dfdaab98093aa"
+  },
+  "deployment_profile": {
+    "version": 1,
+    "backend": "original",
+    "options": {
+      "top_k": 10,
+      "vector_candidates": 100,
+      "bm25_candidates": 50,
+      "text_weight": 0.3,
+      "scoring_path": "auto"
+    },
+    "access_policy": {}
+  },
+  "production_plan_cache_allowlist": [],
+  "production_balanced_allowlist": [],
+  "plan_cache_performance_rejections": [
+    {
+      "dataset": "fiqa",
+      "clients": 1
+    },
+    {
+      "dataset": "nfcorpus",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 1
+    },
+    {
+      "dataset": "quora",
+      "clients": 16
+    },
+    {
+      "dataset": "trec-covid",
+      "clients": 1
+    }
+  ],
+  "prior_evidence": "FROZEN-0.3.0rc1.json",
+  "balanced_short_rejections_vs_original": [
+    {
+      "dataset": "fiqa",
+      "clients": 1
+    },
+    {
+      "dataset": "scidocs",
+      "clients": 16
+    }
+  ],
+  "balanced_short_rejections_vs_cached": [
+    {
+      "dataset": "arguana",
+      "clients": 1
+    },
+    {
+      "dataset": "fiqa",
+      "clients": 1
+    },
+    {
+      "dataset": "scidocs",
+      "clients": 16
+    },
+    {
+      "dataset": "scifact",
+      "clients": 1
+    }
+  ],
+  "balanced_long_rejections": [
+    {
+      "dataset": "quora",
+      "clients": 16,
+      "baseline": "cached"
+    }
+  ]
+}
